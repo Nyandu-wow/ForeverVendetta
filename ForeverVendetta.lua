@@ -15,7 +15,47 @@ local function help()
     A.print("/fv trust Friend Fullname  |  /fv untrust Friend Fullname  |  /fv sync")
     A.print("/fv sound on/off  |  /fv sound raid  |  /fv banner on/off")
     A.print("/fv world on/off  |  /fv battlegrounds on/off  |  /fv arenas on/off")
-    A.print("/fv cooldown 60  |  /fv test  |  /fv status")
+    A.print("/fv cooldown 60  |  /fv test  |  /fv status  |  /fv probe")
+end
+
+-- S1 GUI capability probe: Present / Missing on this Forever client (no redesign yet).
+function A.probeUi()
+    local lines = {}
+    local function mark(label, present)
+        lines[#lines + 1] = (present and "Present" or "Missing") .. "  " .. label
+    end
+    local function tryTemplate(name)
+        local ok, frame = pcall(CreateFrame, "Frame", nil, UIParent, name)
+        local good = ok and type(frame) == "table"
+        mark(name, good)
+        if good and frame.Hide then frame:Hide() end
+    end
+    tryTemplate("WowScrollBoxList")
+    tryTemplate("WowScrollBox")
+    tryTemplate("BasicFrameTemplateWithInset")
+    tryTemplate("UIPanelScrollFrameTemplate")
+    do
+        local parent = UIParent or CreateFrame("Frame")
+        local tex = parent.CreateTexture and parent:CreateTexture(nil, "ARTWORK")
+        mark("Texture:SetAtlas", type(tex) == "table" and type(tex.SetAtlas) == "function")
+        mark("C_Texture.GetAtlasInfo", type(C_Texture) == "table" and type(C_Texture.GetAtlasInfo) == "function")
+    end
+    do
+        local f = CreateFrame("Frame", nil, UIParent)
+        mark("Frame:SetResizeBounds", type(f.SetResizeBounds) == "function")
+        mark("Frame:SetResizable", type(f.SetResizable) == "function")
+        if f.Hide then f:Hide() end
+    end
+    do
+        local probe = CreateFrame("Frame")
+        local ok = pcall(probe.RegisterEvent, probe, "UI_SCALE_CHANGED")
+        mark("RegisterEvent UI_SCALE_CHANGED", ok == true)
+        if probe.UnregisterAllEvents then probe:UnregisterAllEvents() end
+    end
+    mark("CreateFont", type(CreateFont) == "function")
+    A.print("UI probe (" .. ((A.addonVersion and A.addonVersion()) or A.VERSION or "?") .. "):")
+    for _, line in ipairs(lines) do A.print(line) end
+    A.print("Copy these lines when reporting Forever UI capabilities.")
 end
 
 local function ensureReady()
@@ -46,6 +86,7 @@ local function command(text)
     elseif cmd == "friends" then A.toggleFriends()
     elseif cmd == "help" then help()
     elseif cmd == "test" then A.testAlert()
+    elseif cmd == "probe" then A.probeUi()
     elseif cmd == "sync" then A.sync(); A.print("Asking trusted friends for their latest reports. Both of you need to be online.")
     elseif cmd == "status" then
         local s = A.store.settings or {}

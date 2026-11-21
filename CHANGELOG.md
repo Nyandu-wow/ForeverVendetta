@@ -1,5 +1,35 @@
 # Forever Vendetta
 
+## 0.1.48
+
+- Readability pass on the Forever skin: light text inside the dark search/name/reason fields (was dark ink on near-black); sepia section headings on parchment instead of washed-out gold; dark Professions-style inset behind the parchment pages so frame text, feedback, and tabs stay legible; error feedback in bright red.
+- **Back to reading** moved to the title row (it overlapped the Avoid/Watch stance buttons).
+- Escape inside a text field only leaves the field; a second Escape closes the window (typed notes no longer vanish).
+- Banner **Open** shows the enemy's reports (read mode) instead of jumping into the editor. Death-offer **Open /fv** uses the normal draft path.
+- Friends tab: sync status no longer repeated in the footer; "heard from" status in green.
+- Layout fix: removing your only report switches straight back to the form layout.
+
+## 0.1.47
+
+- Forever UI blend: keep stock `BasicFrameTemplateWithInset` chrome; spellbook parchment panels; dark brown ink; wood/bronze buttons; PaperDoll character-sheet tabs; parchment warning banner.
+
+## 0.1.46
+
+- Enemy list scrolls (no page Previous/Next). Pool up to 60 rows.
+- Selecting an enemy opens a **read-only detail** card (reports first). **Edit my report** / **Add your report** opens the form; **Back to reading** returns. Save returns to detail.
+
+## 0.1.45
+
+- Quiet notepad GUI: flat charcoal wash (no rock tile / metal dress), underline tabs, denser enemy list (8 rows).
+- Window position remembered after drag (SavedVariables).
+- Banner v2: flat plate, plate does not capture mouse, **Open** + **Mute** buttons, queue of up to 3 alerts with “+N waiting”.
+
+## 0.1.44
+
+- GUI S0: Muted filter id was the broken literal `UI.MUTED` — now `MUTED`. Empty-list copy no longer says `ctx.filter`. `selectEnemy` / `refreshEditor` are local (no leaked globals).
+- Opaque charcoal panels under World/BG list+editor, Friends, and Alerts so muted text is not on the rock tile.
+- `/fv probe` prints Present/Missing for ScrollBox, SetAtlas, SetResizeBounds, UI_SCALE_CHANGED, CreateFont (S1 research helper).
+
 ## 0.1.43
 
 - Friends tab: game-friends name picker scrolls and can show up to 12 readable First Last names (was a hard cap of 4).

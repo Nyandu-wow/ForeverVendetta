@@ -24,9 +24,23 @@ local function boot(name, saved, setup)
         end })
         function w:SetScript(k, f) self.scripts[k] = f end
         function w:GetScript(k) return self.scripts[k] end
-        function w:SetPoint(anchor, x, y)
-            self.anchor = anchor
-            if type(x)=="number" then self.x,self.y=x,-(y or 0) end
+        function w:SetPoint(point, a, b, c, d)
+            self.anchor = point
+            if type(a) == "number" then
+                -- Callers pass SetPoint("TOPLEFT", x, -y); harness keeps layout y positive for tests.
+                self.x, self.y = a, -(b or 0)
+                self.pointInfo = { point, nil, point, a, b or 0 }
+            elseif a ~= nil then
+                self.x, self.y = c or 0, d or 0
+                self.pointInfo = { point, a, b or point, c or 0, d or 0 }
+            else
+                self.x, self.y = 0, 0
+                self.pointInfo = { point, nil, point, 0, 0 }
+            end
+        end
+        function w:GetPoint()
+            local p = self.pointInfo or { self.anchor or "CENTER", nil, self.anchor or "CENTER", self.x or 0, self.y or 0 }
+            return p[1], p[2], p[3], p[4], p[5]
         end
         function w:SetSize(width,height) self.width,self.height=width,height end
         function w:SetWidth(width) self.width=width end
@@ -73,7 +87,9 @@ local function boot(name, saved, setup)
         function w:RegisterForDrag() end
         function w:SetFrameStrata(v) self.strata=v end
         function w:SetMovable() end
-        function w:EnableMouse() end
+        function w:EnableMouse(v)
+            if v == false then self.mouseEnabled = false else self.mouseEnabled = true end
+        end
         function w:EnableKeyboard() end
         function w:SetPropagateKeyboardInput() end
         function w:SetFrameLevel(v) self.frameLevel=v end
@@ -725,9 +741,34 @@ test("Banner stays up for six seconds and then hides", function()
     check(banner ~= nil, "banner frame")
     eq(banner.shown, true)
     eq(banner.remaining, 6)
+    eq(banner.mouseEnabled, false)
     banner.scripts.OnUpdate(banner, 5)
     eq(banner.shown, true)
     banner.scripts.OnUpdate(banner, 1)
+    eq(banner.shown, false)
+end)
+
+test("Banner queues up to three alerts then shows the next", function()
+    local x = boot("Alice River")
+    x.a.showBanner("One Enemy", "A", nil, "AVENGE", nil, "One Enemy")
+    x.a.showBanner("Two Enemy", "B", nil, "AVOID", nil, "Two Enemy")
+    x.a.showBanner("Three Enemy", "C", nil, "WATCH", nil, "Three Enemy")
+    local banner
+    for i = #x.frames, 1, -1 do
+        if type(x.frames[i].remaining) == "number" and type(x.frames[i].open) == "table" then
+            banner = x.frames[i]; break
+        end
+    end
+    check(banner ~= nil, "banner frame")
+    eq(banner.title:GetText(), "One Enemy")
+    eq(banner.queueHint:GetText(), "+2 waiting")
+    banner.scripts.OnUpdate(banner, 6)
+    eq(banner.shown, true)
+    eq(banner.title:GetText(), "Two Enemy")
+    eq(banner.muteName, "Two Enemy")
+    banner.scripts.OnUpdate(banner, 6)
+    eq(banner.title:GetText(), "Three Enemy")
+    banner.scripts.OnUpdate(banner, 6)
     eq(banner.shown, false)
 end)
 
@@ -784,6 +825,7 @@ test("Blacklist groups reports and preserves independent reasons",function()
     x.a.toggle()
     local row=findWidget(x,"Button",nil,function(w) return type(w.group)=="table" end)
     eq(#row.group.reports,1); row.scripts.OnClick(row)
+    click(x,"Add your report")
     local fields=editors(x)
     eq(fields[2]:GetText(),"Grim Reaper"); eq(fields[3]:GetText(),"","friend reason must not become your reason")
     check(not findWidget(x,"Button","Withdraw").enabled)
@@ -791,23 +833,42 @@ test("Blacklist groups reports and preserves independent reasons",function()
     eq(#x.a.entries(),2)
     row=findWidget(x,"Button",nil,function(w) return type(w.group)=="table" end)
     eq(#row.group.reports,2,"one enemy with two reports")
+    click(x,"Edit my report")
     click(x,"Withdraw"); eq(#x.a.entries(),2,"first click only arms removal")
     click(x,"Confirm removal"); eq(#x.a.entries(),1)
     eq(x.a.entries()[1].report.note,"Bob was camped")
 end)
 
-test("Search, stance filters and paging have bounded navigation",function()
+test("Search and stance filters use a scrollable enemy list",function()
     local x=boot("Alice River")
-    for i=1,7 do x.a.report("Enemy Number"..i,"Reason "..i,i==7 and "AVOID" or "AVENGE") end
+    for i=1,12 do x.a.report("Enemy Number"..i,"Reason "..i,i==12 and "AVOID" or "AVENGE") end
     x.a.toggle()
-    check(not findWidget(x,"Button","Previous").enabled)
-    click(x,"Next"); check(not findWidget(x,"Button","Next").enabled)
+    -- Scroll list creates rows for all filtered enemies (pool), no page buttons.
+    eq(x.a._win.ui.prev.shown, false)
+    eq(x.a._win.ui.next.shown, false)
     click(x,"Avoid",function(w) return w.mark ~= nil and w.width == 74 end)
-    local row=findWidget(x,"Button",nil,function(w) return type(w.group)=="table" end)
-    eq(row.group.name,"Enemy Number7")
+    local avoidRow = findWidget(x,"Button",nil,function(w) return type(w.group)=="table" and w.group.name=="Enemy Number12" end)
+    eq(avoidRow.group.name,"Enemy Number12")
     local search=editors(x)[1]; search:SetText("nobody matches")
     eq(findWidget(x,"FontString","No enemies match"):GetText(),"No enemies match")
     click(x,"Clear search"); eq(search:GetText(),"")
+end)
+
+test("Selecting an enemy opens read-only detail before edit", function()
+    local x = boot("Alice River")
+    check(x.a.report("Grim Reaper", "Camped", "AVENGE"))
+    x.a.toggle()
+    local row = findWidget(x, "Button", nil, function(w) return type(w.group) == "table" end)
+    row.scripts.OnClick(row)
+    eq(x.a._win.side, "detail")
+    local editBtn = findWidget(x, "Button", "Edit my report")
+    check(editBtn.shown)
+    eq(x.a._win.ui.name.shown, false)
+    click(x, "Edit my report")
+    eq(x.a._win.side, "edit")
+    eq(x.a._win.ui.name.shown, true)
+    click(x, "Back to reading")
+    eq(x.a._win.side, "detail")
 end)
 
 test("Muted and Seen filters narrow the enemy list", function()
@@ -817,6 +878,9 @@ test("Muted and Seen filters narrow the enemy list", function()
     check(x.a.ignoreEnemy("Grim Reaper"))
     x.a.recordSighting("other enemy-forever", "world")
     x.a.toggle()
+    local mutedChip = findWidget(x, "Button", "Muted", function(w) return w.mark ~= nil and w.caption == "Muted" end)
+    eq(mutedChip and x.a._win.filters.MUTED ~= nil, true)
+    eq(x.a._win.filters["UI.MUTED"], nil)
     click(x, "Muted", function(w) return w.mark ~= nil and w.caption == "Muted" end)
     local mutedRow = findWidget(x, "Button", nil, function(w) return type(w.group) == "table" end)
     eq(mutedRow.group.name, "Grim Reaper")
@@ -824,6 +888,27 @@ test("Muted and Seen filters narrow the enemy list", function()
     local seenRow = findWidget(x, "Button", nil, function(w) return type(w.group) == "table" end)
     eq(seenRow.group.name, "Other Enemy")
     click(x, "All", function(w) return w.mark ~= nil and w.caption == "All" end)
+    -- Empty-match copy must not leak Lua identifiers.
+    local search = editors(x)[1]
+    search:SetText("nobody matches this")
+    local body = findWidget(x, "FontString", nil, function(w)
+        return type(w.GetText) == "function" and tostring(w:GetText()):find("Clear the search", 1, true)
+    end)
+    check(body)
+    local text = body:GetText()
+    check(not text:find("ctx%.filter", 1, false))
+    check(text:find("filter to All", 1, true))
+    click(x, "Clear search")
+end)
+
+test("UI probe prints Present or Missing lines", function()
+    local x = boot("Alice River")
+    local before = #x.messages
+    x.env.SlashCmdList.FOREVERVENDETTA("probe")
+    local blob = table.concat(x.messages, "\n", before + 1)
+    check(blob:find("UI probe", 1, true))
+    check(blob:find("Present", 1, true) or blob:find("Missing", 1, true))
+    check(blob:find("SetAtlas", 1, true) or blob:find("SetResizeBounds", 1, true))
 end)
 
 test("Warning banner Mute silences alerts without removing the report", function()
@@ -1003,6 +1088,19 @@ test("Alerts controls update existing settings and preview respects sound",funct
     click(x,"Preview alert"); eq(#x.sounds,1)
 end)
 
+test("Window remembers drag position in settings", function()
+    local x = boot("Alice River")
+    x.a.store.settings.windowPos = { point = "TOPLEFT", relativePoint = "TOPLEFT", x = 40, y = -80 }
+    x.a.toggle()
+    local panel = x.env.ForeverVendettaWindow
+    check(panel)
+    local point, _, relativePoint, px, py = panel:GetPoint()
+    eq(point, "TOPLEFT")
+    eq(relativePoint, "TOPLEFT")
+    eq(px, 40)
+    eq(py, -80)
+end)
+
 test("Window scales to narrow and short screens",function()
     local x=boot("Alice River",nil,function(env)
         env.UIParent.GetWidth=function() return 640 end
@@ -1031,6 +1129,7 @@ test("Revealing a filtered selection preserves draft and saving reveals the enem
     x.a.toggle()
     local row = findWidget(x, "Button", nil, function(w) return type(w.group)=="table" end)
     row.scripts.OnClick(row)
+    click(x, "Edit my report")
     local fields = editors(x)
     fields[3]:SetText("Draft")
     fields[1]:SetText("No matches")
@@ -1075,7 +1174,9 @@ test("Banner uses the stance label and color", function()
         if w.text == "Grim Reaper - Avoid [World]" then title = w end
     end
     check(title and title.textColor)
-    eq(title.textColor[2], 0.73)
+    local avoid = x.a.UI.STANCES[2].color
+    eq(title.textColor[1], avoid[1])
+    eq(title.textColor[2], avoid[2])
     x.a.alert("Grim Reaper", {
         { owner = x.a.me.key, report = { mode = "AVENGE", note = "A" } },
         { owner = "bob", report = { mode = "AVOID", note = "B" } },
@@ -1084,7 +1185,57 @@ test("Banner uses the stance label and color", function()
     for _, w in ipairs(x.widgets) do
         if w.text == "Grim Reaper - 2 reports [World]" then mixed = w end
     end
-    eq(mixed.textColor[2], 0.82)
+    eq(mixed.textColor[1], x.a.UI.HEAD[1])
+    eq(mixed.textColor[2], x.a.UI.HEAD[2])
+end)
+
+test("Banner Open reads the enemy instead of editing", function()
+    local x = boot("Alice River")
+    check(x.a.report("Grim Reaper", "Camped", "AVOID"))
+    x.a.alert("Grim Reaper", { { owner = x.a.me.key, report = { mode = "AVOID", note = "Camped" } } })
+    local open = findWidget(x, "Button", "Open")
+    open.scripts.OnClick(open)
+    check(x.env.ForeverVendettaWindow:IsShown())
+    eq(x.a._win.side, "detail")
+    eq(x.a._win.selected, "grim reaper")
+end)
+
+test("Field text is readable and Escape in a field keeps the window", function()
+    local x = boot("Alice River")
+    x.a.toggle()
+    local name = x.a._win.ui.name
+    eq(name.textColor[1], x.a.UI.WHITE[1])
+    name:SetText("Half Typed")
+    name.scripts.OnEscapePressed(name)
+    check(x.env.ForeverVendettaWindow:IsShown(), "Escape in a field only clears focus")
+    eq(name:GetText(), "Half Typed")
+end)
+
+test("Back to reading sits clear of the stance buttons", function()
+    local x = boot("Alice River")
+    check(x.a.report("Grim Reaper", "Camped", "AVENGE"))
+    x.a.toggle()
+    local row = findWidget(x, "Button", nil, function(w) return type(w.group) == "table" end)
+    row.scripts.OnClick(row)
+    click(x, "Edit my report")
+    local back = x.a._win.ui.backDetail
+    check(back.shown)
+    for _, b in pairs(x.a._win.stanceButtons) do
+        check(back.y + 22 <= b.y or b.y + 22 <= back.y, "back button overlaps a stance button")
+    end
+end)
+
+test("Withdrawing the only report drops back to the edit layout", function()
+    local x = boot("Alice River")
+    check(x.a.report("Grim Reaper", "Camped", "AVENGE"))
+    x.a.toggle()
+    local row = findWidget(x, "Button", nil, function(w) return type(w.group) == "table" end)
+    row.scripts.OnClick(row)
+    click(x, "Edit my report")
+    click(x, "Withdraw")
+    click(x, "Confirm removal")
+    eq(x.a._win.side, "edit")
+    eq(x.a._win.ui.historyTitle.y, 218)
 end)
 
 test("A selected enemy keeps its name locked", function()
@@ -1093,6 +1244,7 @@ test("A selected enemy keeps its name locked", function()
     x.a.toggle()
     local row = findWidget(x, "Button", nil, function(w) return type(w.group) == "table" end)
     row.scripts.OnClick(row)
+    click(x, "Edit my report")
     eq(editors(x)[2].enabled, false)
     click(x, "Add enemy")
     eq(editors(x)[2].enabled, true)
@@ -1108,6 +1260,7 @@ test("Mixed chips and report blocks keep authors separate", function()
     eq(row.tag:GetText(), "Mixed")
     check(row.detail:GetText():find("yours", 1, true) ~= nil)
     row.scripts.OnClick(row)
+    eq(x.a._win.side, "detail")
     findWidget(x, "FontString", nil, function(w)
         return type(w.text) == "string" and w.text:find("You · Avenge · yours", 1, true)
     end)
@@ -1115,7 +1268,7 @@ test("Mixed chips and report blocks keep authors separate", function()
         return type(w.text) == "string" and w.text:find("Bob Stone · Avoid · friend", 1, true)
     end)
     findWidget(x, "FontString", nil, function(w)
-        return type(w.text) == "string" and w.text:find("Warn your friends", 1, true) == nil and w.text:find("another fight", 1, true) ~= nil
+        return type(w.text) == "string" and w.text:find("Mixed stances", 1, true)
     end)
 end)
 

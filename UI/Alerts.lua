@@ -1,4 +1,5 @@
 local _, A = ...
+local unpack = unpack or table.unpack
 local UI = A.UI
 
 function A.buildAlertsUI(ctx)
@@ -6,8 +7,8 @@ function A.buildAlertsUI(ctx)
     local p = ctx.pages.alerts
     ui.checks = {}
 
-    local left = UI.box(p, 16, 112, 360, 336)
-    UI.text(left, "Sound and banner", 12, 8, 330, "GameFontNormal", UI.GOLD)
+    local left = UI.panel(p, 16, 112, 360, 336)
+    UI.text(left, "Sound and banner", 12, 8, 330, "GameFontNormal", UI.HEAD)
     for _, spec in ipairs({
         { "sound", "Play a warning sound", 28, "Uses the Master channel for the sound on the right." },
         { "banner", "Show an on-screen warning", 52, "Six-second banner with the reason." },
@@ -24,7 +25,7 @@ function A.buildAlertsUI(ctx)
         ui.checks[spec[1]] = c
     end
 
-    UI.text(left, "Where it can warn", 12, 92, 330, "GameFontNormal", UI.GOLD)
+    UI.text(left, "Where it can warn", 12, 92, 330, "GameFontNormal", UI.HEAD)
     for _, spec in ipairs({
         { "world", "Warn in open world", 112, "Open-world PvP. On by default." },
         { "battlegrounds", "Warn in battlegrounds", 136, "Separate from world PvP. Off by default." },
@@ -42,7 +43,7 @@ function A.buildAlertsUI(ctx)
         ui.checks[spec[1]] = c
     end
 
-    UI.text(left, "Window", 12, 200, 330, "GameFontNormal", UI.GOLD)
+    UI.text(left, "Window", 12, 200, 330, "GameFontNormal", UI.HEAD)
     do
         local c = CreateFrame("CheckButton", nil, left, "UICheckButtonTemplate")
         c:SetPoint("TOPLEFT", 10, -220)
@@ -60,8 +61,8 @@ function A.buildAlertsUI(ctx)
     UI.text(left, "Chat shows name + stance; the reason stays on the banner.", 12, 288, 330, "GameFontHighlightSmall", UI.INK_MUTED)
     UI.text(left, "Per-enemy mute: select them on World/BG, then Mute alerts.", 12, 308, 330, "GameFontHighlightSmall", UI.INK_MUTED)
 
-    local right = UI.box(p, 388, 112, 316, 336)
-    UI.text(right, "Warning sound", 12, 8, 280, "GameFontNormal", UI.GOLD)
+    local right = UI.panel(p, 388, 112, 316, 336)
+    UI.text(right, "Warning sound", 12, 8, 280, "GameFontNormal", UI.HEAD)
     UI.text(right, "Built-in game sounds on the Master channel.", 12, 26, 290, "GameFontHighlightSmall", UI.INK_MUTED)
     ui.soundButtons = {}
     for i, sound in ipairs(A.ALERT_SOUNDS) do
@@ -79,8 +80,8 @@ function A.buildAlertsUI(ctx)
         ui.soundButtons[sound.id] = b
     end
 
-    UI.text(right, "Repeat the same enemy", 12, 110, 180, "GameFontNormal", UI.GOLD)
-    ui.cooldownLabel = UI.text(right, "", 198, 110, 100, "GameFontNormal", UI.GOLD)
+    UI.text(right, "Repeat the same enemy", 12, 110, 180, "GameFontNormal", UI.HEAD)
+    ui.cooldownLabel = UI.text(right, "", 198, 110, 100, "GameFontNormal", UI.HEAD)
     local slider = CreateFrame("Slider", nil, right, "OptionsSliderTemplate")
     slider:SetPoint("TOPLEFT", 16, -134)
     slider:SetSize(270, 16)
@@ -90,6 +91,9 @@ function A.buildAlertsUI(ctx)
     if type(slider.Text) == "table" and slider.Text.SetText then slider.Text:SetText("") end
     if type(slider.Low) == "table" and slider.Low.SetText then slider.Low:SetText("10s") end
     if type(slider.High) == "table" and slider.High.SetText then slider.High:SetText("10m") end
+    for _, label in ipairs({ slider.Low, slider.High }) do
+        if type(label) == "table" and label.SetTextColor then label:SetTextColor(unpack(UI.INK_MUTED)) end
+    end
     slider:SetScript("OnValueChanged", function(_, value)
         local v = math.max(10, math.min(600, math.floor(value + .5)))
         if A.store.settings.cooldown ~= v then
@@ -99,7 +103,7 @@ function A.buildAlertsUI(ctx)
     end)
     ui.cooldown = slider
 
-    UI.text(right, "Extras", 12, 168, 100, "GameFontNormal", UI.GOLD)
+    UI.text(right, "Extras", 12, 168, 100, "GameFontNormal", UI.HEAD)
     for _, spec in ipairs({
         { "deathOffer", "Offer to add killer after I die", 188, "After a player kill, offer to blacklist them. Never for PvE mobs." },
         { "targetButton", "FV button on target frame", 210, "Shortcut to open a report for your current enemy target." },

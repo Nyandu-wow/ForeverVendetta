@@ -1,14 +1,29 @@
 local _, A = ...
 local unpack = unpack or table.unpack
 
-local W, H, ROWS = 720, 480, 6
-local GOLD = { .82, .68, .38 }
-local INK, INK_MUTED, WHITE = { .90, .87, .80 }, { .62, .58, .50 }, { .92, .90, .86 }
+-- Forever blend: stock frame chrome + spellbook parchment panels + dark ink.
+local W, H, ROWS, ROW_H = 720, 480, 60, 26
+local GOLD = { .90, .78, .40 }
+-- Dark brown ink on parchment (Spellbook / Quest Log feel).
+local INK = { .22, .14, .08 }
+local INK_MUTED = { .42, .30, .18 }
+local WHITE = { .95, .92, .85 }
 local MUTED = INK_MUTED
-local STONE = { .07, .07, .08, 1 }
-local ROW = { .13, .12, .11, 1 }
-local ROW_ON = { .26, .15, .13, 1 }
+-- Section headings on parchment: gold washes out, so use spellbook sepia.
+local HEAD = { .40, .18, .04 }
+local GOOD = { .14, .40, .10 }
+-- Text that sits on the dark window inset rather than a parchment page.
+local FRAME_MUTED = { .78, .72, .58 }
+local ALERT = { 1, .42, .32 }
+local FIELD_HINT = { .58, .53, .44 }
+local STONE = { .12, .10, .08, 1 }
+-- Soft parchment row washes (not charcoal).
+local ROW = { .78, .68, .48, .35 }
+local ROW_ON = { .72, .52, .22, .55 }
 local BURGUNDY = { .62, .22, .18 }
+local EDGE = { .45, .32, .18, .85 }
+local PARCHMENT = "Interface\\Spellbook\\Spellbook-Page-1"
+local PARCHMENT_FALLBACK = "Interface\\AchievementFrame\\UI-Achievement-Parchment-Horizontal"
 local CLASS_TEX = "Interface\\TargetingFrame\\UI-Classes-Circles"
 local RACE_TEX = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Races"
 -- Forever Vanilla classes only — no Death Knight (same honesty as race icons).
@@ -34,20 +49,21 @@ local RACE_COORDS = {
 }
 
 local STANCES = {
-    { id = "AVENGE", label = "Avenge", color = { 1, .40, .32 }, hint = "You want another fight with this player." },
-    { id = "AVOID", label = "Avoid", color = { 1, .73, .30 }, hint = "Warn your friends to give this player space." },
-    { id = "WATCH", label = "Watch", color = { .36, .77, .94 }, hint = "Keep an eye on this player." },
+    { id = "AVENGE", label = "Avenge", color = { .78, .22, .14 }, hint = "You want another fight with this player." },
+    { id = "AVOID", label = "Avoid", color = { .72, .48, .12 }, hint = "Warn your friends to give this player space." },
+    { id = "WATCH", label = "Watch", color = { .28, .48, .62 }, hint = "Keep an eye on this player." },
 }
 
+-- Wood / bronze button faces (Forever panel buttons).
 local BUTTON_FACE = {
-    quiet = { .16, .15, .14, 1 },
-    primary = { .22, .17, .11, 1 },
-    danger = { .28, .12, .11, 1 },
+    quiet = { .32, .22, .12, 1 },
+    primary = { .42, .28, .10, 1 },
+    danger = { .48, .16, .10, 1 },
 }
 local BUTTON_INK = {
-    quiet = INK,
+    quiet = { .95, .90, .75 },
     primary = GOLD,
-    danger = { .92, .74, .68 },
+    danger = { 1, .82, .72 },
 }
 
 local function paintFace(classTex, raceTex, face)
@@ -108,6 +124,33 @@ local function box(parent, x, y, w, h)
     return f
 end
 
+local function paintParchment(tex)
+    if not tex or not tex.SetTexture then return end
+    tex:SetTexture(PARCHMENT)
+    -- If the client path is empty, try the achievement parchment fallback once.
+    if tex.GetTexture and tex:GetTexture() == nil then
+        tex:SetTexture(PARCHMENT_FALLBACK)
+    end
+    if tex.SetHorizTile then tex:SetHorizTile(false) end
+    if tex.SetVertTile then tex:SetVertTile(false) end
+end
+
+-- Spellbook-style parchment pad with a thin wood edge (Forever inset feel).
+local function panel(parent, x, y, w, h)
+    local f = box(parent, x, y, w, h)
+    local parch = f:CreateTexture(nil, "BACKGROUND")
+    parch:SetAllPoints()
+    paintParchment(parch)
+    f.parchment = parch
+    -- Soft wash so ink stays readable if the page texture is bright.
+    rect(f, 0, 0, w, h, { .92, .84, .68, .22 }, "BACKGROUND")
+    rect(f, 0, 0, w, 1, EDGE, "ARTWORK")
+    rect(f, 0, h - 1, w, 1, EDGE, "ARTWORK")
+    rect(f, 0, 0, 1, h, EDGE, "ARTWORK")
+    rect(f, w - 1, 0, 1, h, EDGE, "ARTWORK")
+    return f
+end
+
 local function button(parent, value, x, y, w, callback, role)
     role = role or "quiet"
     local b = CreateFrame("Button", nil, parent)
@@ -118,10 +161,19 @@ local function button(parent, value, x, y, w, callback, role)
     b.bg:SetAllPoints()
     b.bg:SetColorTexture(unpack(BUTTON_FACE[role]))
     b.edge = b:CreateTexture(nil, "BORDER")
+    b.edge:SetPoint("TOPLEFT", 0, 0)
+    b.edge:SetPoint("BOTTOMRIGHT", 0, 0)
+    -- Hollow edge: thin highlight top, dark bottom (panel-button feel).
+    b.edgeTop = b:CreateTexture(nil, "BORDER")
+    b.edgeTop:SetPoint("TOPLEFT", 0, 0)
+    b.edgeTop:SetPoint("TOPRIGHT", 0, 0)
+    b.edgeTop:SetHeight(1)
+    b.edgeTop:SetColorTexture(.55, .42, .22, .9)
+    b.edge:SetColorTexture(unpack(role == "danger" and BURGUNDY or { .22, .14, .08, .9 }))
+    b.edge:ClearAllPoints()
     b.edge:SetPoint("BOTTOMLEFT", 0, 0)
     b.edge:SetPoint("BOTTOMRIGHT", 0, 0)
     b.edge:SetHeight(1)
-    b.edge:SetColorTexture(unpack(role == "danger" and BURGUNDY or { .38, .32, .22, .8 }))
     local label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     label:SetPoint("CENTER", 0, 1)
     b:SetFontString(label)
@@ -156,15 +208,14 @@ local function edit(parent, x, y, w, max, multi)
     e:SetAutoFocus(false)
     e:SetMaxBytes(max)
     e:SetMultiLine(multi == true)
-    e:SetTextColor(unpack(INK))
-    rect(e, 0, 0, w, h, { .05, .05, .06, 1 })
-    local line = rect(e, 0, h - 1, w, 1, { .38, .32, .22, .85 })
+    -- Light text: the field is a dark well, so parchment ink would vanish.
+    e:SetTextColor(unpack(WHITE))
+    rect(e, 0, 0, w, h, { .12, .09, .06, .92 })
+    local line = rect(e, 0, h - 1, w, 1, EDGE)
     e:SetScript("OnEditFocusGained", function() line:SetColorTexture(unpack(GOLD)) end)
-    e:SetScript("OnEditFocusLost", function() line:SetColorTexture(.38, .32, .22, .85) end)
-    e:SetScript("OnEscapePressed", function(self)
-        self:ClearFocus()
-        A.close()
-    end)
+    e:SetScript("OnEditFocusLost", function() line:SetColorTexture(EDGE[1], EDGE[2], EDGE[3], EDGE[4]) end)
+    -- Escape only leaves the field; a second Escape closes the window, so typed notes survive.
+    e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     e:SetText("")
     return e
 end
@@ -176,7 +227,7 @@ local function shorten(value, limit)
 end
 
 local function placeholder(e, value)
-    local hint = text(e, value, 8, 6, 285, "GameFontDisable", INK_MUTED)
+    local hint = text(e, value, 8, 6, 285, "GameFontDisable", FIELD_HINT)
     local previous = e:GetScript("OnTextChanged")
     e:SetScript("OnTextChanged", function(self, user)
         hint:SetShown(self:GetText() == "")
@@ -198,22 +249,31 @@ A.UI = {
     W = W,
     H = H,
     ROWS = ROWS,
+    ROW_H = ROW_H,
     GOLD = GOLD,
     INK = INK,
     INK_MUTED = INK_MUTED,
     WHITE = WHITE,
     MUTED = MUTED,
+    HEAD = HEAD,
+    GOOD = GOOD,
+    FRAME_MUTED = FRAME_MUTED,
+    ALERT = ALERT,
+    FIELD_HINT = FIELD_HINT,
     STONE = STONE,
     ROW = ROW,
     ROW_ON = ROW_ON,
     BURGUNDY = BURGUNDY,
+    EDGE = EDGE,
     STANCES = STANCES,
     BUTTON_FACE = BUTTON_FACE,
     paintFace = paintFace,
+    paintParchment = paintParchment,
     hexColor = hexColor,
     text = text,
     rect = rect,
     box = box,
+    panel = panel,
     button = button,
     tip = tip,
     edit = edit,
