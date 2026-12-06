@@ -4,7 +4,11 @@ local unpack = unpack or table.unpack
 -- Instrument look: dusk grounds layered by tone, one ember accent for action/position,
 -- cream text ladder that holds contrast, 1px hairlines, square corners.
 -- Deliberate over loud. No parchment glow.
-local W, H, ROWS, ROW_H = 720, 480, 60, 28
+-- Shell size: room for a readable list and a detail card without stacking fights.
+local W, H, ROWS, ROW_H = 760, 520, 80, 30
+-- Content panels sit under the tab rail.
+local CONTENT_Y, CONTENT_H = 96, 368
+local LIST_W, EDITOR_W = 372, 348
 -- Accent: action, selection, focus. One accent rule.
 local GOLD = { .90, .73, .40 }
 -- Text ladder (cool cream tinted toward the ground).
@@ -260,6 +264,10 @@ A.UI = {
     H = H,
     ROWS = ROWS,
     ROW_H = ROW_H,
+    CONTENT_Y = CONTENT_Y,
+    CONTENT_H = CONTENT_H,
+    LIST_W = LIST_W,
+    EDITOR_W = EDITOR_W,
     GOLD = GOLD,
     INK = INK,
     INK_MUTED = INK_MUTED,

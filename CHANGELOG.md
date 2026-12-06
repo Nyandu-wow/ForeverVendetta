@@ -1,5 +1,11 @@
 # Forever Vendetta
 
+## 0.1.55
+
+- Shell overhaul: larger window (760×520), wider list and detail card, shared content grid for World/BG/Friends/Alerts.
+- Enemy list shows more rows with clearer filters; detail toolbar is Edit · Pin · Mute; report editor has a taller reason box and a single action row.
+- Heading simplified to Vendetta; empty states and history titles shortened.
+
 ## 0.1.54
 
 - Instrument UI pass: dusk layered grounds, cream text ladder, one ember accent, 1px hairlines, quiet segment tabs, flat dusk warning plates.

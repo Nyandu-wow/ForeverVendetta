@@ -7,7 +7,9 @@ function A.buildAlertsUI(ctx)
     local p = ctx.pages.alerts
     ui.checks = {}
 
-    local left = UI.panel(p, 16, 112, 360, 336)
+    local cy, ch = UI.CONTENT_Y or 96, UI.CONTENT_H or 368
+    local lw, ew = UI.LIST_W or 372, UI.EDITOR_W or 348
+    local left = UI.panel(p, 16, cy, lw, ch)
     UI.text(left, "Sound and banner", 12, 8, 330, "GameFontNormal", UI.HEAD)
     for _, spec in ipairs({
         { "sound", "Play a warning sound", 28, "Uses the Master channel for the sound on the right." },
@@ -61,7 +63,7 @@ function A.buildAlertsUI(ctx)
     UI.text(left, "Chat shows name + stance; the reason stays on the banner.", 12, 288, 330, "GameFontHighlightSmall", UI.INK_MUTED)
     UI.text(left, "Per-enemy mute: select them on World/BG, then Mute alerts.", 12, 308, 330, "GameFontHighlightSmall", UI.INK_MUTED)
 
-    local right = UI.panel(p, 388, 112, 316, 336)
+    local right = UI.panel(p, 16 + lw + 12, cy, ew, ch)
     UI.text(right, "Warning sound", 12, 8, 280, "GameFontNormal", UI.HEAD)
     UI.text(right, "Built-in game sounds on the Master channel.", 12, 26, 290, "GameFontHighlightSmall", UI.INK_MUTED)
     ui.soundButtons = {}

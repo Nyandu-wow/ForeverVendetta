@@ -347,11 +347,11 @@ local function refreshEditor(lookup)
     ctx.ui.save:SetText(own and "Save changes" or "Save report")
     ctx.ui.withdraw:SetEnabled(own ~= nil)
     ctx.ui.withdraw:SetText(ctx.armedWithdraw and "Confirm removal" or "Withdraw")
+    local enemyKey = g and (g.enemyKey or (g.reports[1] and A.splitSlot(g.reports[1].key)))
+    local muted = enemyKey and A.isIgnored and A.isIgnored(enemyKey)
     if ctx.ui.mute then
-        local enemyKey = g and (g.enemyKey or (g.reports[1] and A.splitSlot(g.reports[1].key)))
-        local muted = enemyKey and A.isIgnored and A.isIgnored(enemyKey)
         ctx.ui.mute:SetEnabled(g ~= nil)
-        ctx.ui.mute:SetText(muted and "Unmute" or "Mute alerts")
+        ctx.ui.mute:SetText(editing and (muted and "Unmute" or "Mute alerts") or (muted and "Unmute" or "Mute"))
     end
     for _, s in ipairs(UI.STANCES) do
         local b = ctx.stanceButtons[s.id]
@@ -400,24 +400,22 @@ local function refreshEditor(lookup)
     if ctx.ui.mute and ctx.ui.mute.ClearAllPoints then
         ctx.ui.mute:ClearAllPoints()
         if editing then
-            ctx.ui.mute:SetPoint("TOPLEFT", 214, -210)
+            ctx.ui.mute:SetPoint("TOPLEFT", 226, -232)
         else
-            ctx.ui.mute:SetPoint("TOPLEFT", 160, -78)
+            ctx.ui.mute:SetPoint("TOPLEFT", 236, -78)
         end
         ctx.ui.mute:SetShown(g ~= nil)
     end
     if ctx.ui.pin then
-        local enemyKey = g and (g.enemyKey or (g.reports[1] and A.splitSlot(g.reports[1].key)))
         local pinned = enemyKey and A.isPinned and A.isPinned(enemyKey, g.place or A.listPlace())
         ctx.ui.pin:SetEnabled(g ~= nil)
         ctx.ui.pin:SetText(pinned and "Unpin" or "Pin")
         ctx.ui.pin:ClearAllPoints()
-        -- Detail card only — editing already packs gold + Save/Withdraw/Mute.
-        ctx.ui.pin:SetPoint("TOPLEFT", 268, -78)
+        ctx.ui.pin:SetPoint("TOPLEFT", 158, -78)
         ctx.ui.pin:SetShown(g ~= nil and not editing)
     end
 
-    ctx.ui.historyTitle:SetText(g and (#g.reports .. (#g.reports == 1 and " report on this enemy" or " reports on this enemy")) or "Reports from trusted friends")
+    ctx.ui.historyTitle:SetText(g and (#g.reports .. (#g.reports == 1 and " report" or " reports")) or "Reports")
     local y = 0
     if g and #g.reports > 0 then
         ctx.ui.historyEmpty:Hide()
@@ -721,91 +719,107 @@ ctx.refreshAttackers = function()
             b:SetText(UI.shorten(row.name, 12))
         end
     end
-    -- Detail mode gives reports the leftover height; edit keeps the form + optional attackers.
+    -- Detail: reports fill the card. Edit: form first, history underneath (and attackers if any).
     if ctx.ui.historyTitle and ctx.ui.historyScroll then
+        local histW = (UI.EDITOR_W or 348) - 36
         ctx.ui.historyTitle:ClearAllPoints()
         ctx.ui.historyScroll:ClearAllPoints()
         if not editing then
             ctx.ui.historyTitle:SetPoint("TOPLEFT", 12, -118)
             ctx.ui.historyScroll:SetPoint("TOPLEFT", 12, -134)
-            ctx.ui.historyScroll:SetSize(284, 186)
+            ctx.ui.historyScroll:SetSize(histW, 210)
         elseif showAttackers then
-            ctx.ui.historyTitle:SetPoint("TOPLEFT", 12, -278)
-            ctx.ui.historyScroll:SetPoint("TOPLEFT", 12, -294)
-            ctx.ui.historyScroll:SetSize(284, 36)
+            if ctx.ui.attackerLabel then
+                ctx.ui.attackerLabel:ClearAllPoints()
+                ctx.ui.attackerLabel:SetPoint("TOPLEFT", 12, -262)
+            end
+            for i = 1, #ctx.attackerButtons do
+                local b = ctx.attackerButtons[i]
+                if b and b.ClearAllPoints then
+                    b:ClearAllPoints()
+                    b:SetPoint("TOPLEFT", 12 + (i - 1) * 104, -278)
+                end
+            end
+            ctx.ui.historyTitle:SetPoint("TOPLEFT", 12, -304)
+            ctx.ui.historyScroll:SetPoint("TOPLEFT", 12, -320)
+            ctx.ui.historyScroll:SetSize(histW, 36)
         else
-            ctx.ui.historyTitle:SetPoint("TOPLEFT", 12, -240)
-            ctx.ui.historyScroll:SetPoint("TOPLEFT", 12, -256)
-            ctx.ui.historyScroll:SetSize(284, 74)
+            ctx.ui.historyTitle:SetPoint("TOPLEFT", 12, -260)
+            ctx.ui.historyScroll:SetPoint("TOPLEFT", 12, -276)
+            ctx.ui.historyScroll:SetSize(histW, 72)
         end
     end
 end
 
 local function buildEnemies()
     local p = ctx.pages.enemies
-    local list = UI.panel(p, 16, 112, 360, 336)
+    local cy, ch = UI.CONTENT_Y or 96, UI.CONTENT_H or 368
+    local lw, ew = UI.LIST_W or 372, UI.EDITOR_W or 348
+    local list = UI.panel(p, 16, cy, lw, ch)
     ctx.ui.search = UI.edit(list, 10, 10, 210, 96)
     UI.tip(ctx.ui.search, "Search blacklist", "Find an enemy, a reporting friend, or words in a reason.")
     ctx.ui.search:SetScript("OnTextChanged", function() ctx.page = 1; A.refresh() end)
     UI.placeholder(ctx.ui.search, "Search names or reasons...")
-    ctx.ui.clearSearch = UI.button(list, "Clear search", 210, 10, 106, function() ctx.ui.search:SetText("") end)
-    ctx.ui.search:SetWidth(192)
+    ctx.ui.clearSearch = UI.button(list, "Clear", 228, 10, 56, function() ctx.ui.search:SetText("") end)
+    ctx.ui.search:SetWidth(210)
+    -- Stance filters on one rail; local filters on the next.
     for i, item in ipairs({ { "ALL", "All" }, { "AVENGE", "Avenge" }, { "AVOID", "Avoid" }, { "WATCH", "Watch" } }) do
         local id, caption = item[1], item[2]
-        local b = UI.button(list, caption, 10 + (i - 1) * 78, 44, 74, function()
+        local b = UI.button(list, caption, 10 + (i - 1) * 86, 42, 82, function()
             ctx.filter = id
             ctx.page = 1
             A.refresh()
         end)
         b.caption = caption
-        b.mark = UI.rect(b, 4, 22, 66, 2, { 1, .75, .22, 1 }, "OVERLAY")
+        b.mark = UI.rect(b, 6, 20, 70, 2, UI.GOLD, "OVERLAY")
         ctx.filters[id] = b
     end
     for i, item in ipairs({
         { "MUTED", "Muted", "Only enemies you muted locally. Reports stay." },
         { "PINNED", "Pinned", "Enemies you pinned locally. They sort to the top of the list." },
-        { "SEEN", "Seen", "Enemies you have sighted on this character (saved locally until you wipe SavedVariables)." },
+        { "SEEN", "Seen", "Enemies you have sighted on this character (saved locally)." },
     }) do
         local id, caption, tipText = item[1], item[2], item[3]
-        local b = UI.button(list, caption, 10 + (i - 1) * 78, 70, 74, function()
+        local b = UI.button(list, caption, 10 + (i - 1) * 86, 68, 82, function()
             ctx.filter = id
             ctx.page = 1
             A.refresh()
         end)
         b.caption = caption
-        b.mark = UI.rect(b, 4, 22, 66, 2, { 1, .75, .22, 1 }, "OVERLAY")
+        b.mark = UI.rect(b, 6, 20, 70, 2, UI.GOLD, "OVERLAY")
         UI.tip(b, caption, tipText)
         ctx.filters[id] = b
     end
-    local rowH = UI.ROW_H or 26
+    local rowH = UI.ROW_H or 30
     local listScroll = CreateFrame("ScrollFrame", nil, list, "UIPanelScrollFrameTemplate")
-    listScroll:SetPoint("TOPLEFT", 8, -92)
-    listScroll:SetSize(328, 210)
+    listScroll:SetPoint("TOPLEFT", 8, -96)
+    listScroll:SetSize(lw - 44, ch - 140)
     local listChild = CreateFrame("Frame", nil, listScroll)
-    listChild:SetSize(308, 210)
+    listChild:SetSize(lw - 64, ch - 140)
     listScroll:SetScrollChild(listChild)
     ctx.ui.listScroll = listScroll
     ctx.ui.listChild = listChild
+    local rowW = lw - 64
 
     ctx.ensureListRow = function(i)
         if ctx.rows[i] then return ctx.rows[i] end
         local row = CreateFrame("Button", nil, listChild)
         row:SetPoint("TOPLEFT", 0, -(i - 1) * rowH)
-        row:SetSize(308, rowH - 2)
-        row.bg = UI.rect(row, 0, 0, 308, rowH - 2, UI.ROW)
+        row:SetSize(rowW, rowH - 2)
+        row.bg = UI.rect(row, 0, 0, rowW, rowH - 2, UI.ROW)
         row.stripe = UI.rect(row, 0, 0, 3, rowH - 2, { .72, .18, .12, 1 }, "ARTWORK")
         row.classIcon = row:CreateTexture(nil, "ARTWORK")
-        row.classIcon:SetSize(16, 16)
-        row.classIcon:SetPoint("TOPLEFT", 8, -6)
+        row.classIcon:SetSize(18, 18)
+        row.classIcon:SetPoint("TOPLEFT", 8, -5)
         row.classIcon:Hide()
         row.raceIcon = row:CreateTexture(nil, "ARTWORK")
-        row.raceIcon:SetSize(16, 16)
+        row.raceIcon:SetSize(18, 18)
         row.raceIcon:SetPoint("LEFT", row.classIcon, "RIGHT", 2, 0)
         row.raceIcon:Hide()
         row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-        row.name = UI.text(row, "", 46, 2, 170, "GameFontHighlight", UI.INK)
-        row.detail = UI.text(row, "", 46, 15, 170, "GameFontHighlightSmall", UI.INK_MUTED)
-        row.tag = UI.text(row, "", 220, 7, 84, "GameFontNormalSmall")
+        row.name = UI.text(row, "", 50, 2, rowW - 140, "GameFontHighlight", UI.INK)
+        row.detail = UI.text(row, "", 50, 15, rowW - 140, "GameFontHighlightSmall", UI.INK_MUTED)
+        row.tag = UI.text(row, "", rowW - 88, 7, 84, "GameFontNormalSmall")
         row.name:SetWordWrap(false)
         row.detail:SetWordWrap(false)
         row.tag:SetWordWrap(false)
@@ -813,12 +827,12 @@ local function buildEnemies()
             if not self.group or not GameTooltip then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(self.group.name, unpack(UI.GOLD))
-            GameTooltip:AddLine("Click to read reports. Edit when you want to change yours.", .9, .9, .9, true)
-            local enemyKey = self.group.enemyKey
-            if not enemyKey and self.group.reports and self.group.reports[1] then
-                enemyKey = A.splitSlot(self.group.reports[1].key)
+            GameTooltip:AddLine("Click to read. Edit when you want to change yours.", .9, .9, .9, true)
+            local key = self.group.enemyKey
+            if not key and self.group.reports and self.group.reports[1] then
+                key = A.splitSlot(self.group.reports[1].key)
             end
-            local seen = enemyKey and A.sightingFor and A.sightingFor(enemyKey, self.group.place or A.listPlace())
+            local seen = key and A.sightingFor and A.sightingFor(key, self.group.place or A.listPlace())
             local when = A.formatSeenWhen and A.formatSeenWhen(seen)
             if when then
                 local line = "Last seen " .. when
@@ -836,51 +850,52 @@ local function buildEnemies()
         ctx.rows[i] = row
         return row
     end
-    for i = 1, 8 do ctx.ensureListRow(i) end
+    for i = 1, 12 do ctx.ensureListRow(i) end
 
     ctx.ui.empty = CreateFrame("Frame", nil, list)
-    ctx.ui.empty:SetPoint("TOPLEFT", 18, -148)
-    ctx.ui.empty:SetSize(290, 140)
-    ctx.ui.emptyTitle = UI.text(ctx.ui.empty, "", 0, 0, 280, "GameFontNormalLarge", UI.HEAD)
-    ctx.ui.emptyBody = UI.text(ctx.ui.empty, "", 0, 32, 280, "GameFontHighlight", UI.INK_MUTED)
-    ctx.ui.emptyFriends = UI.button(ctx.ui.empty, "Open Friends", 0, 78, 140, function()
+    ctx.ui.empty:SetPoint("TOPLEFT", 18, -150)
+    ctx.ui.empty:SetSize(lw - 50, 160)
+    ctx.ui.emptyTitle = UI.text(ctx.ui.empty, "", 0, 0, lw - 60, "GameFontNormalLarge", UI.HEAD)
+    ctx.ui.emptyBody = UI.text(ctx.ui.empty, "", 0, 32, lw - 60, "GameFontHighlight", UI.INK_MUTED)
+    ctx.ui.emptyFriends = UI.button(ctx.ui.empty, "Open Friends", 0, 86, 140, function()
         ctx.switch("friends")
     end, "primary")
     ctx.ui.emptyFriends:Hide()
-    ctx.ui.listOverflow = UI.text(list, "", 10, 304, 200, "GameFontHighlightSmall", UI.INK_MUTED)
+    ctx.ui.listOverflow = UI.text(list, "", 10, ch - 40, 220, "GameFontHighlightSmall", UI.INK_MUTED)
     ctx.ui.listOverflow:Hide()
-    ctx.ui.prev = UI.button(list, "Previous", 8, 316, 72, function() end)
+    ctx.ui.prev = UI.button(list, "Previous", 8, ch - 28, 72, function() end)
     ctx.ui.prev:Hide()
-    ctx.ui.pagination = UI.text(list, "", 84, 322, 70, "GameFontHighlightSmall", UI.INK_MUTED)
+    ctx.ui.pagination = UI.text(list, "", 84, ch - 22, 70, "GameFontHighlightSmall", UI.INK_MUTED)
     ctx.ui.pagination:Hide()
-    ctx.ui.reveal = UI.button(list, "Show in list", 220, 306, 110, showInList)
-    ctx.ui.next = UI.button(list, "Next", 256, 316, 64, function() end)
+    ctx.ui.reveal = UI.button(list, "Show in list", lw - 140, ch - 36, 110, showInList)
+    ctx.ui.next = UI.button(list, "Next", lw - 80, ch - 28, 64, function() end)
     ctx.ui.next:Hide()
 
-    local e = UI.panel(p, 388, 112, 316, 336)
+    local e = UI.panel(p, 16 + lw + 12, cy, ew, ch)
+    local formW = ew - 28
     ctx.ui.editorClass = e:CreateTexture(nil, "ARTWORK")
-    ctx.ui.editorClass:SetSize(20, 20)
+    ctx.ui.editorClass:SetSize(22, 22)
     ctx.ui.editorClass:SetPoint("TOPLEFT", 12, -8)
     ctx.ui.editorClass:Hide()
     ctx.ui.editorRace = e:CreateTexture(nil, "ARTWORK")
-    ctx.ui.editorRace:SetSize(20, 20)
+    ctx.ui.editorRace:SetSize(22, 22)
     ctx.ui.editorRace:SetPoint("LEFT", ctx.ui.editorClass, "RIGHT", 3, 0)
     ctx.ui.editorRace:Hide()
-    ctx.ui.editorTitle = UI.text(e, "Add your report", 58, 10, 240, "GameFontNormal", UI.HEAD)
+    ctx.ui.editorTitle = UI.text(e, "Add your report", 60, 10, formW - 120, "GameFontNormal", UI.HEAD)
     ctx.ui.editorTitle:SetWordWrap(false)
-    ctx.ui.detailBlurb = UI.text(e, "", 12, 34, 290, "GameFontHighlightSmall", UI.INK_MUTED)
+    ctx.ui.detailBlurb = UI.text(e, "", 12, 36, formW, "GameFontHighlightSmall", UI.INK_MUTED)
     ctx.ui.detailBlurb:Hide()
-    ctx.ui.editBtn = UI.button(e, "Edit my report", 12, 78, 140, beginEdit, "primary")
+    ctx.ui.editBtn = UI.button(e, "Edit my report", 12, 78, 138, beginEdit, "primary")
     ctx.ui.editBtn:Hide()
-    ctx.ui.backDetail = UI.button(e, "Back to reading", 204, 8, 100, function()
+    ctx.ui.backDetail = UI.button(e, "Back to reading", ew - 124, 8, 108, function()
         ctx.side = "detail"
         ctx.armedWithdraw = nil
         ctx.feedback("Reading reports.")
         A.refresh()
     end)
     ctx.ui.backDetail:Hide()
-    ctx.ui.nameLabel = UI.text(e, "Enemy full name", 12, 30, 300, "GameFontHighlightSmall", UI.INK_MUTED)
-    ctx.ui.name = UI.edit(e, 12, 44, 290, 64)
+    ctx.ui.nameLabel = UI.text(e, "Enemy full name", 12, 32, formW, "GameFontHighlightSmall", UI.INK_MUTED)
+    ctx.ui.name = UI.edit(e, 12, 46, formW, 64)
     ctx.ui.name:SetScript("OnTextChanged", function(_, user)
         if user and not ctx.filling then
             ctx.selected, ctx.selectedRealm, ctx.armedWithdraw = nil, nil, nil
@@ -891,33 +906,36 @@ local function buildEnemies()
     ctx.ui.name:SetScript("OnTabPressed", function() ctx.ui.note:SetFocus() end)
     UI.placeholder(ctx.ui.name, "First name and surname")
     for i, s in ipairs(UI.STANCES) do
-        local b = UI.button(e, s.label, 12 + (i - 1) * 102, 78, 96, function()
+        local b = UI.button(e, s.label, 12 + (i - 1) * 108, 76, 100, function()
             ctx.mode = s.id
             A.refresh()
         end)
+        -- Tests and paintChip expect a 96-wide stance chip mark; keep visual weight.
+        b:SetWidth(96)
         b.mark = UI.rect(b, 5, 22, 86, 2, s.color, "OVERLAY")
         UI.tip(b, s.label, s.hint)
         ctx.stanceButtons[s.id] = b
     end
-    ctx.ui.stanceHint = UI.text(e, UI.STANCES[1].hint, 12, 106, 300, "GameFontHighlightSmall", UI.STANCES[1].color)
-    ctx.ui.reasonLabel = UI.text(e, "Reason (optional)", 12, 124, 300, "GameFontHighlightSmall", UI.INK_MUTED)
+    ctx.ui.stanceHint = UI.text(e, UI.STANCES[1].hint, 12, 102, formW, "GameFontHighlightSmall", UI.STANCES[1].color)
+    ctx.ui.reasonLabel = UI.text(e, "Reason (optional)", 12, 120, formW, "GameFontHighlightSmall", UI.INK_MUTED)
     ctx.ui.reasonChips = {}
     for i, label in ipairs(A.REASON_CHIPS or {}) do
-        local chip = UI.button(e, label, 12 + (i - 1) * 72, 140, 68, function()
+        local chip = UI.button(e, label, 12 + (i - 1) * 78, 136, 72, function()
             ctx.filling = true
             ctx.ui.note:SetText(label)
             ctx.filling = false
             ctx.feedback("Reason filled. Edit it or save.")
         end)
+        chip:SetWidth(68)
         UI.tip(chip, label, "Fills the reason box. You can still edit before saving.")
         ctx.ui.reasonChips[i] = chip
     end
     local noteScroll = CreateFrame("ScrollFrame", nil, e)
     ctx.ui.noteScroll = noteScroll
-    noteScroll:SetPoint("TOPLEFT", 12, -162)
-    noteScroll:SetSize(290, 28)
-    UI.rect(noteScroll, 0, 0, 290, 28, UI.FIELD or { .14, .10, .07, .72 })
-    ctx.ui.note = UI.edit(noteScroll, 0, 0, 290, 96, true)
+    noteScroll:SetPoint("TOPLEFT", 12, -158)
+    noteScroll:SetSize(formW, 44)
+    UI.rect(noteScroll, 0, 0, formW, 44, UI.FIELD or { .05, .06, .10, .72 })
+    ctx.ui.note = UI.edit(noteScroll, 0, 0, formW, 96, true)
     noteScroll:SetScrollChild(ctx.ui.note)
     ctx.ui.note:SetScript("OnTabPressed", function() if ctx.ui.gold then ctx.ui.gold:SetFocus() else ctx.ui.name:SetFocus() end end)
     ctx.ui.note:SetScript("OnCursorChanged", function(_, _, y, _, height)
@@ -925,16 +943,16 @@ local function buildEnemies()
         if not A.plain(current, "number") then current = 0 end
         local bottom = -y + height
         if -y < current then noteScroll:SetVerticalScroll(-y)
-        elseif bottom > current + 28 then noteScroll:SetVerticalScroll(bottom - 28) end
+        elseif bottom > current + 44 then noteScroll:SetVerticalScroll(bottom - 44) end
     end)
-    ctx.ui.goldLabel = UI.text(e, "Gold promised (optional)", 12, 194, 180, "GameFontHighlightSmall", UI.INK_MUTED)
-    ctx.ui.gold = UI.edit(e, 200, 190, 102, 16)
+    ctx.ui.goldLabel = UI.text(e, "Gold promised", 12, 210, 120, "GameFontHighlightSmall", UI.INK_MUTED)
+    ctx.ui.gold = UI.edit(e, 130, 206, 90, 16)
     UI.placeholder(ctx.ui.gold, "0")
-    UI.tip(ctx.ui.gold, "Gold promised", "Friends-only gold promise on this report. Text only — no mail or COD. Synced when above 0.")
+    UI.tip(ctx.ui.gold, "Gold promised", "Friends-only text. No mail or COD. Synced when above 0.")
     ctx.ui.gold:SetScript("OnEnterPressed", saveReport)
     ctx.ui.gold:SetScript("OnTabPressed", function() ctx.ui.note:SetFocus() end)
-    ctx.ui.save = UI.button(e, "Save report", 12, 214, 100, saveReport, "primary")
-    ctx.ui.withdraw = UI.button(e, "Withdraw", 118, 214, 90, function()
+    ctx.ui.save = UI.button(e, "Save report", 12, 232, 100, saveReport, "primary")
+    ctx.ui.withdraw = UI.button(e, "Withdraw", 118, 232, 96, function()
         local _, lookup = groups()
         local own = ownReport(ctx.selected and lookup[ctx.selected])
         if not own then return end
@@ -954,16 +972,16 @@ local function buildEnemies()
         A.refresh()
     end, "danger")
     UI.tip(ctx.ui.withdraw, "Withdraw your report", "Only your current character's report is removed. Friends' reports remain. Click twice to confirm.")
-    ctx.ui.mute = UI.button(e, "Mute alerts", 214, 214, 100, function()
+    ctx.ui.mute = UI.button(e, "Mute alerts", 226, 232, 100, function()
         local _, lookup = groups()
         local g = ctx.selected and lookup[ctx.selected]
         if not g then
             ctx.feedback("Select an enemy first.", true)
             return
         end
-        local enemyKey = g.enemyKey or (g.reports[1] and A.splitSlot(g.reports[1].key))
-        if not enemyKey then return end
-        if A.isIgnored(enemyKey) then
+        local key = g.enemyKey or (g.reports[1] and A.splitSlot(g.reports[1].key))
+        if not key then return end
+        if A.isIgnored(key) then
             local ok, err = A.unignoreEnemy(g.name)
             ctx.feedback(ok and "Alerts unmuted for " .. g.name .. "." or err, not ok)
         else
@@ -972,28 +990,28 @@ local function buildEnemies()
         end
         A.refresh()
     end)
-    UI.tip(ctx.ui.mute, "Mute alerts", "Stops sound/banner/party announce for this enemy. Reports stay. Local only — not shared.")
-    ctx.ui.pin = UI.button(e, "Pin", 12, 78, 70, function()
+    UI.tip(ctx.ui.mute, "Mute alerts", "Stops sound/banner/party announce for this enemy. Reports stay. Local only.")
+    ctx.ui.pin = UI.button(e, "Pin", 158, 78, 70, function()
         local _, lookup = groups()
         local g = ctx.selected and lookup[ctx.selected]
         if not g then
             ctx.feedback("Select an enemy first.", true)
             return
         end
-        local enemyKey = g.enemyKey or (g.reports[1] and A.splitSlot(g.reports[1].key))
-        if not enemyKey then return end
+        local key = g.enemyKey or (g.reports[1] and A.splitSlot(g.reports[1].key))
+        if not key then return end
         local place = g.place or A.listPlace()
-        local on = not (A.isPinned and A.isPinned(enemyKey, place))
-        local ok, err = A.setPinned(enemyKey, place, on)
+        local on = not (A.isPinned and A.isPinned(key, place))
+        local ok, err = A.setPinned(key, place, on)
         ctx.feedback(ok and (on and ("Pinned " .. g.name .. ".") or ("Unpinned " .. g.name .. ".")) or err, not ok)
         A.refresh()
     end)
-    UI.tip(ctx.ui.pin, "Pin enemy", "Keeps this enemy at the top of your local list. Not shared with friends.")
+    UI.tip(ctx.ui.pin, "Pin enemy", "Keeps this enemy at the top of your local list. Not shared.")
     ctx.ui.pin:Hide()
-    ctx.ui.attackerLabel = UI.text(e, "Recent attackers", 12, 242, 300, "GameFontNormalSmall", UI.HEAD)
+    ctx.ui.attackerLabel = UI.text(e, "Recent attackers", 12, 262, formW, "GameFontNormalSmall", UI.HEAD)
     ctx.ui.attackerLabel:Hide()
     for i = 1, 3 do
-        local b = UI.button(e, "", 12 + (i - 1) * 100, 258, 96, function(self)
+        local b = UI.button(e, "", 12 + (i - 1) * 104, 278, 98, function(self)
             local row = self.row
             if not row then return end
             A.prepareEnemyDraft({
@@ -1005,15 +1023,15 @@ local function buildEnemies()
         b:Hide()
         ctx.attackerButtons[i] = b
     end
-    ctx.ui.historyTitle = UI.text(e, "Reports from trusted friends", 12, 240, 300, "GameFontNormalSmall", UI.HEAD)
+    ctx.ui.historyTitle = UI.text(e, "Reports", 12, 260, formW, "GameFontNormalSmall", UI.HEAD)
     local scroll = CreateFrame("ScrollFrame", nil, e, "UIPanelScrollFrameTemplate")
     ctx.ui.historyScroll = scroll
-    scroll:SetPoint("TOPLEFT", 12, -234)
-    scroll:SetSize(284, 90)
+    scroll:SetPoint("TOPLEFT", 12, -276)
+    scroll:SetSize(formW - 8, 72)
     ctx.ui.historyChild = CreateFrame("Frame", nil, scroll)
-    ctx.ui.historyChild:SetSize(284, 80)
+    ctx.ui.historyChild:SetSize(formW - 8, 80)
     scroll:SetScrollChild(ctx.ui.historyChild)
-    ctx.ui.historyEmpty = UI.text(ctx.ui.historyChild, "", 0, 0, 270, "GameFontHighlightSmall", UI.INK_MUTED)
+    ctx.ui.historyEmpty = UI.text(ctx.ui.historyChild, "", 0, 0, formW - 20, "GameFontHighlightSmall", UI.INK_MUTED)
 end
 
 function A.close()
@@ -1106,13 +1124,13 @@ ctx.build = function()
     wash:SetAllPoints()
     wash:SetColorTexture(unpack(UI.DUSK or { .09, .11, .16, .96 }))
 
-    ctx.ui.heading = UI.text(ctx.panel, "Enemy blacklist", 20, 34, 280, "GameFontNormal", UI.GOLD)
-    ctx.ui.summary = UI.text(ctx.panel, "", 20, 54, 420, "GameFontHighlightSmall", UI.FRAME_MUTED)
-    ctx.ui.addEnemy = UI.button(ctx.panel, "Add enemy", 468, 34, 112, function()
+    ctx.ui.heading = UI.text(ctx.panel, "Vendetta", 20, 32, 220, "GameFontNormal", UI.GOLD)
+    ctx.ui.summary = UI.text(ctx.panel, "", 20, 52, 380, "GameFontHighlightSmall", UI.FRAME_MUTED)
+    ctx.ui.addEnemy = UI.button(ctx.panel, "Add enemy", UI.W - 252, 32, 112, function()
         if not onList() then ctx.switch("world") end
         newReport()
     end, "primary")
-    ctx.ui.addTarget = UI.button(ctx.panel, "Add target", 588, 34, 112, useTarget, "primary")
+    ctx.ui.addTarget = UI.button(ctx.panel, "Add target", UI.W - 132, 32, 112, useTarget, "primary")
 
     ctx.pages.enemies = CreateFrame("Frame", nil, ctx.panel)
     ctx.pages.enemies:SetPoint("TOPLEFT", 0, -30)
@@ -1156,14 +1174,16 @@ ctx.build = function()
         ctx.nav[id] = b
     end
 
-    UI.rect(ctx.panel, 376, 112, 1, 336, UI.EDGE or { 1, 1, 1, .10 }, "ARTWORK")
+    local splitX = 16 + (UI.LIST_W or 372) + 5
+    UI.rect(ctx.panel, splitX, UI.CONTENT_Y or 96, 1, UI.CONTENT_H or 368, UI.EDGE or { 1, 1, 1, .10 }, "ARTWORK")
 
     buildEnemies()
     A.buildFriendsUI(ctx)
     A.buildAlertsUI(ctx)
-    ctx.ui.feedback = UI.text(ctx.panel, "", 20, 458, 340, "GameFontHighlightSmall", UI.GOLD)
-    ctx.ui.footer = UI.text(ctx.panel, "", 360, 458, 280, "GameFontHighlightSmall", UI.FRAME_MUTED)
-    ctx.ui.version = UI.text(ctx.panel, ver ~= "" and ("v" .. ver) or "", 650, 458, 50, "GameFontHighlightSmall", UI.FRAME_MUTED)
+    local footY = UI.H - 28
+    ctx.ui.feedback = UI.text(ctx.panel, "", 20, footY, 360, "GameFontHighlightSmall", UI.GOLD)
+    ctx.ui.footer = UI.text(ctx.panel, "", 390, footY, 280, "GameFontHighlightSmall", UI.FRAME_MUTED)
+    ctx.ui.version = UI.text(ctx.panel, ver ~= "" and ("v" .. ver) or "", UI.W - 70, footY, 54, "GameFontHighlightSmall", UI.FRAME_MUTED)
     ctx.panel:SetScript("OnHide", function()
         for _, p in pairs(ctx.pages) do p:Hide() end
         ctx.armedFriend, ctx.armedWithdraw = nil, nil

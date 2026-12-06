@@ -4,8 +4,10 @@ local UI = A.UI
 function A.buildFriendsUI(ctx)
     local p = ctx.pages.friends
     local ui = ctx.ui
-    local list = UI.panel(p, 16, 112, 360, 336)
-    UI.text(list, "These characters exchange reports with you.", 12, 8, 330, "GameFontHighlightSmall", UI.INK_MUTED)
+    local cy, ch = UI.CONTENT_Y or 96, UI.CONTENT_H or 368
+    local lw, ew = UI.LIST_W or 372, UI.EDITOR_W or 348
+    local list = UI.panel(p, 16, cy, lw, ch)
+    UI.text(list, "These characters exchange reports with you.", 12, 8, lw - 30, "GameFontHighlightSmall", UI.INK_MUTED)
     for i = 1, 7 do
         local row = CreateFrame("Frame", nil, list)
         row:SetPoint("TOPLEFT", 10, -32 - (i - 1) * 36)
@@ -49,8 +51,8 @@ function A.buildFriendsUI(ctx)
     ui.friendPagination = UI.text(list, "", 88, 322, 140, "GameFontHighlightSmall", UI.INK_MUTED)
     ui.friendNext = UI.button(list, "Next", 236, 316, 80, function() ctx.friendPage = ctx.friendPage + 1; A.refresh() end)
 
-    local setup = UI.panel(p, 388, 112, 316, 336)
-    UI.text(setup, "Add a trusted friend", 12, 8, 300, "GameFontNormal", UI.HEAD)
+    local setup = UI.panel(p, 16 + lw + 12, cy, ew, ch)
+    UI.text(setup, "Add a trusted friend", 12, 8, ew - 30, "GameFontNormal", UI.HEAD)
     ui.friendName = UI.edit(setup, 12, 32, 290, 112)
     UI.placeholder(ui.friendName, "First name and surname")
     local function addFriend()
