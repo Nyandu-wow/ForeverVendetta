@@ -2,11 +2,11 @@
 
 A small, standalone **WoW Forever / Camelot (Interface 16001)** addon for a private group of friends. Keep enemy reports, share reasons, and hear a warning when a listed enemy becomes visible.
 
-**Version 0.1.48 — Forever UI blend, readability pass.**
+**Version 0.1.54 — Instrument UI.**
 
 ## Install
 
-Extract `ForeverVendetta-0.1.48.zip` into the Forever client's `Interface/AddOns/` directory. The result must be `Interface/AddOns/ForeverVendetta/ForeverVendetta.toc` with the `Core/` and `UI/` Lua files beside it. Restart WoW if it was running when you installed the folder, then enable Forever Vendetta in AddOns. On Windows, rebuild with `powershell -File package.ps1` only — do not zip the whole repo folder.
+Extract `ForeverVendetta-0.1.54.zip` into the Forever client's `Interface/AddOns/` directory. The result must be `Interface/AddOns/ForeverVendetta/ForeverVendetta.toc` with the `Core/` and `UI/` Lua files beside it. Restart WoW if it was running when you installed the folder, then enable Forever Vendetta in AddOns. On Windows, rebuild with `powershell -File package.ps1` only — do not zip the whole repo folder.
 
 This addon is free of charge. It does not connect to the Internet. Reports move only as hidden whispers between characters you add by their full name. There are no ads, premium unlocks, or in-game donation prompts.
 
@@ -31,14 +31,14 @@ Open **Alerts** and use **Preview alert** before meeting an actual listed enemy.
 ## Using the window
 
 - **World / Battlegrounds:** two separate enemy lists. A player can have different notes and stances in each. Search, stance, **Muted**, and **Seen** filters apply inside the open tab. Seen means you sighted that enemy on this character (local SavedVariables). Rows may show local **D/K** tallies and **last seen** zone/time; recently seen enemies sort to the top. Right-click an enemy player for **Add to Forever Vendetta**, or use **Add target** / the FV target-frame button.
-- **Your report:** click a row to **read** every report first (detail card). Use **Edit my report** / **Add your report** when you want to write. Choosing a friend's enemy does not copy their reason into yours. Use **Add enemy** for manual entry or **Add target** for the selected enemy. Feedback appears inside the window; incoming sync updates preserve your unsaved text. The enemy list scrolls — no page buttons.
+- **Your report:** click a row to **read** every report first (detail card). Use **Edit my report** / **Add your report** when you want to write. Reason chips fill common notes; optional gold promised is friends-only text (no mail). **Pin** keeps an enemy on top locally. Choosing a friend's enemy does not copy their reason into yours. Use **Add enemy** for manual entry or **Add target** for the selected enemy. The enemy list scrolls — no page buttons.
 - **Withdraw mine:** click once, then **Confirm removal**. This withdraws only your current character's report. The enemy remains listed if a friend still has a report.
 - **Friends:** enter a full character name, or pick one from the readable names on your in-game / Battle.net friends list (fills the box only — not auto-trust). Send them the copyable `/fv trust Your Name` line so they add you back. Rows stay muted until a whisper arrives from them, then turn gold with “Sharing works”. Sync status shows queued whispers and the last outbound send. Removing a friend takes a second click. The UI never claims someone is online right now.
 - **Alerts:** check the warning options, adjust the cooldown, and preview the result. Optionally offer to add a killer after you die to a player, tooltips, target-frame **FV**, party/raid announce (short, no reason), and a nameplate **V** mark. **Mute alerts** keeps the report but silences warnings for that enemy. Recent attackers appear under the report editor for one-click drafts.
 
 
 
-Drag the title bar to move the window (position is remembered). It scales to fit narrow or short screens, and Escape closes it. Forever blend: stock wood/bronze frame, spellbook parchment content panels, dark ink, character-sheet tabs. Warning banners use parchment that does not block world clicks; use **Open** or **Mute**. Visual references: Forever Spellbook / Professions, plus [Auctionator](https://www.curseforge.com/wow/addons/auctionator), [Leatrix Plus](https://www.curseforge.com/wow/addons/leatrix-plus), and [Baganator](https://www.curseforge.com/wow/addons/baganator). No code or assets were copied from these addons.
+Drag the title bar to move the window (position is remembered). It scales to fit narrow or short screens, and Escape closes it. Look: Forever wood/bronze chrome outside; dusk instrument panels inside (layered night grounds, cream text ladder, one ember accent, 1px hairlines). Quiet segment tabs. Warning banners are flat dusk plates that do not block world clicks; use **Open** or **Mute**. Visual references: Forever Spellbook / Professions, plus [Auctionator](https://www.curseforge.com/wow/addons/auctionator), [Leatrix Plus](https://www.curseforge.com/wow/addons/leatrix-plus), and [Baganator](https://www.curseforge.com/wow/addons/baganator). No code or assets were copied from these addons.
 
 ## What is shared
 
@@ -114,4 +114,4 @@ The source has an offline mocked-API regression suite, which cannot prove Foreve
 
 Development tests live in `tests/run.lua`. Run with Lua 5.1 or later from the repository root: `lua tests/run.lua`. The build was also exercised with the Fengari development interpreter; it is not an addon dependency.
 
-To rebuild the ZIP on Windows, run `powershell -File package.ps1` from repository root. The output is `dist/ForeverVendetta-0.1.48.zip`. The zip contains only the TOC, Lua under `Core/` and `UI/`, README, changelog, and license. Policy, privacy, and security notes live in `docs/`. Avatar: `media/avatar-400.png`. ForeverLAN is a different addon and repository. Source: https://github.com/Nyandu-wow/ForeverVendetta
+To rebuild the ZIP on Windows, run `powershell -File package.ps1` from repository root. The output is `dist/ForeverVendetta-0.1.53.zip`. The zip contains only the TOC, Lua under `Core/` and `UI/`, README, changelog, and license. Policy, privacy, and security notes live in `docs/`. Avatar: `media/avatar-400.png`. ForeverLAN is a different addon and repository. Source: https://github.com/Nyandu-wow/ForeverVendetta

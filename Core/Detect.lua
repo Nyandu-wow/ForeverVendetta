@@ -89,6 +89,12 @@ function A.alert(name, matches, test, face, place)
     end
     local detail = first.report.note ~= "" and first.report.note or "Listed enemy"
     detail = detail .. " (" .. A.personName(first.owner) .. ")"
+    local gold = 0
+    for i = 1, #matches do
+        local g = A.normalizeGold and A.normalizeGold(matches[i].report.gold) or 0
+        if g > gold then gold = g end
+    end
+    if gold > 0 and A.formatGold then detail = detail .. " · " .. A.formatGold(gold) end
     if #matches > 1 then detail = detail .. " + " .. (#matches - 1) .. " more" end
     A.print(title)
     if A.store.settings.sound then A.playSound() end

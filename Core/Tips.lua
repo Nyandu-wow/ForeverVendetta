@@ -19,6 +19,8 @@ function A.tooltipLines(who)
     end
     if own then
         local note = own.report.note ~= "" and own.report.note or "No reason"
+        local gold = A.formatGold and A.formatGold(own.report.gold) or ""
+        if gold ~= "" then note = note .. " · " .. gold end
         lines[#lines + 1] = A.stanceLabel(own.report.mode) .. ": " .. note
     end
     if friends > 0 then
@@ -26,11 +28,17 @@ function A.tooltipLines(who)
     end
     if not own and #matches > 0 then
         local first = matches[1]
-        lines[#lines + 1] = A.stanceLabel(first.report.mode) .. ": " .. (first.report.note ~= "" and first.report.note or "Listed")
+        local note = first.report.note ~= "" and first.report.note or "Listed"
+        local gold = A.formatGold and A.formatGold(first.report.gold) or ""
+        if gold ~= "" then note = note .. " · " .. gold end
+        lines[#lines + 1] = A.stanceLabel(first.report.mode) .. ": " .. note
             .. " (" .. A.personName(first.owner) .. ")"
     end
     if A.isIgnored and A.isIgnored(who.key) then
         lines[#lines + 1] = "Alerts muted (local)"
+    end
+    if A.isPinned and A.isPinned(who.key, placeFilter or "world") then
+        lines[#lines + 1] = "Pinned (local)"
     end
     local seen = A.sightingFor and A.sightingFor(who.key, placeFilter or "world")
     local when = A.formatSeenWhen and A.formatSeenWhen(seen)

@@ -1,29 +1,32 @@
 local _, A = ...
 local unpack = unpack or table.unpack
 
--- Forever blend: stock frame chrome + spellbook parchment panels + dark ink.
-local W, H, ROWS, ROW_H = 720, 480, 60, 26
-local GOLD = { .90, .78, .40 }
--- Dark brown ink on parchment (Spellbook / Quest Log feel).
-local INK = { .22, .14, .08 }
-local INK_MUTED = { .42, .30, .18 }
-local WHITE = { .95, .92, .85 }
+-- Instrument look: dusk grounds layered by tone, one ember accent for action/position,
+-- cream text ladder that holds contrast, 1px hairlines, square corners.
+-- Deliberate over loud. No parchment glow.
+local W, H, ROWS, ROW_H = 720, 480, 60, 28
+-- Accent: action, selection, focus. One accent rule.
+local GOLD = { .90, .73, .40 }
+-- Text ladder (cool cream tinted toward the ground).
+local WHITE = { .96, .96, .98 }
+local INK = { .94, .95, .98 }
+local INK_MUTED = { .76, .79, .88 }
 local MUTED = INK_MUTED
--- Section headings on parchment: gold washes out, so use spellbook sepia.
-local HEAD = { .40, .18, .04 }
-local GOOD = { .14, .40, .10 }
--- Text that sits on the dark window inset rather than a parchment page.
-local FRAME_MUTED = { .78, .72, .58 }
-local ALERT = { 1, .42, .32 }
-local FIELD_HINT = { .58, .53, .44 }
-local STONE = { .12, .10, .08, 1 }
--- Soft parchment row washes (not charcoal).
-local ROW = { .78, .68, .48, .35 }
-local ROW_ON = { .72, .52, .22, .55 }
-local BURGUNDY = { .62, .22, .18 }
-local EDGE = { .45, .32, .18, .85 }
-local PARCHMENT = "Interface\\Spellbook\\Spellbook-Page-1"
-local PARCHMENT_FALLBACK = "Interface\\AchievementFrame\\UI-Achievement-Parchment-Horizontal"
+local HEAD = GOLD
+local GOOD = { .42, .85, .60 }
+local FRAME_MUTED = { .70, .74, .84 }
+local ALERT = { .96, .45, .45 }
+local FIELD_HINT = { .58, .62, .74 }
+-- Layered dusk: window wash → panel → raised control → selected.
+local DUSK = { .09, .11, .16, .96 }
+local PAGE_VEIL = { .12, .14, .20, .98 }
+local FIELD = { .05, .06, .10, .72 }
+local STONE = DUSK
+local ROW = { .16, .18, .26, .55 }
+local ROW_ON = { .22, .24, .34, .82 }
+local BURGUNDY = { .72, .28, .28 }
+local EDGE = { 1, 1, 1, .10 }
+local EDGE_STRONG = { 1, 1, 1, .16 }
 local CLASS_TEX = "Interface\\TargetingFrame\\UI-Classes-Circles"
 local RACE_TEX = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Races"
 -- Forever Vanilla classes only — no Death Knight (same honesty as race icons).
@@ -49,21 +52,21 @@ local RACE_COORDS = {
 }
 
 local STANCES = {
-    { id = "AVENGE", label = "Avenge", color = { .78, .22, .14 }, hint = "You want another fight with this player." },
-    { id = "AVOID", label = "Avoid", color = { .72, .48, .12 }, hint = "Warn your friends to give this player space." },
-    { id = "WATCH", label = "Watch", color = { .28, .48, .62 }, hint = "Keep an eye on this player." },
+    { id = "AVENGE", label = "Avenge", color = { .92, .48, .36 }, hint = "You want another fight with this player." },
+    { id = "AVOID", label = "Avoid", color = { .92, .74, .38 }, hint = "Warn your friends to give this player space." },
+    { id = "WATCH", label = "Watch", color = { .58, .76, .88 }, hint = "Keep an eye on this player." },
 }
 
--- Wood / bronze button faces (Forever panel buttons).
+-- Quiet slate faces; primary wears the accent fill; danger stays coral.
 local BUTTON_FACE = {
-    quiet = { .32, .22, .12, 1 },
-    primary = { .42, .28, .10, 1 },
-    danger = { .48, .16, .10, 1 },
+    quiet = { .14, .16, .24, 1 },
+    primary = { .52, .36, .14, 1 },
+    danger = { .48, .18, .18, 1 },
 }
 local BUTTON_INK = {
-    quiet = { .95, .90, .75 },
-    primary = GOLD,
-    danger = { 1, .82, .72 },
+    quiet = INK,
+    primary = WHITE,
+    danger = { 1, .88, .86 },
 }
 
 local function paintFace(classTex, raceTex, face)
@@ -124,26 +127,19 @@ local function box(parent, x, y, w, h)
     return f
 end
 
+-- Kept for callers; dusk panels no longer draw parchment art.
 local function paintParchment(tex)
-    if not tex or not tex.SetTexture then return end
-    tex:SetTexture(PARCHMENT)
-    -- If the client path is empty, try the achievement parchment fallback once.
-    if tex.GetTexture and tex:GetTexture() == nil then
-        tex:SetTexture(PARCHMENT_FALLBACK)
-    end
-    if tex.SetHorizTile then tex:SetHorizTile(false) end
-    if tex.SetVertTile then tex:SetVertTile(false) end
+    if not tex or not tex.SetColorTexture then return end
+    tex:SetColorTexture(unpack(PAGE_VEIL))
 end
 
--- Spellbook-style parchment pad with a thin wood edge (Forever inset feel).
+-- Raised dusk pad with a 1px hairline. No stock group-box chrome.
 local function panel(parent, x, y, w, h)
     local f = box(parent, x, y, w, h)
-    local parch = f:CreateTexture(nil, "BACKGROUND")
-    parch:SetAllPoints()
-    paintParchment(parch)
-    f.parchment = parch
-    -- Soft wash so ink stays readable if the page texture is bright.
-    rect(f, 0, 0, w, h, { .92, .84, .68, .22 }, "BACKGROUND")
+    local ground = f:CreateTexture(nil, "BACKGROUND")
+    ground:SetAllPoints()
+    ground:SetColorTexture(unpack(PAGE_VEIL))
+    f.parchment = ground
     rect(f, 0, 0, w, 1, EDGE, "ARTWORK")
     rect(f, 0, h - 1, w, 1, EDGE, "ARTWORK")
     rect(f, 0, 0, 1, h, EDGE, "ARTWORK")
@@ -160,22 +156,19 @@ local function button(parent, value, x, y, w, callback, role)
     b.bg = b:CreateTexture(nil, "BACKGROUND")
     b.bg:SetAllPoints()
     b.bg:SetColorTexture(unpack(BUTTON_FACE[role]))
-    b.edge = b:CreateTexture(nil, "BORDER")
-    b.edge:SetPoint("TOPLEFT", 0, 0)
-    b.edge:SetPoint("BOTTOMRIGHT", 0, 0)
-    -- Hollow edge: thin highlight top, dark bottom (panel-button feel).
     b.edgeTop = b:CreateTexture(nil, "BORDER")
     b.edgeTop:SetPoint("TOPLEFT", 0, 0)
     b.edgeTop:SetPoint("TOPRIGHT", 0, 0)
     b.edgeTop:SetHeight(1)
-    b.edgeTop:SetColorTexture(.55, .42, .22, .9)
-    b.edge:SetColorTexture(unpack(role == "danger" and BURGUNDY or { .22, .14, .08, .9 }))
-    b.edge:ClearAllPoints()
+    b.edgeTop:SetColorTexture(unpack(EDGE_STRONG))
+    b.edge = b:CreateTexture(nil, "BORDER")
     b.edge:SetPoint("BOTTOMLEFT", 0, 0)
     b.edge:SetPoint("BOTTOMRIGHT", 0, 0)
     b.edge:SetHeight(1)
+    b.edge:SetColorTexture(unpack(role == "danger" and { BURGUNDY[1], BURGUNDY[2], BURGUNDY[3], .9 } or EDGE))
     local label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     label:SetPoint("CENTER", 0, 1)
+    b.label = label
     b:SetFontString(label)
     b:SetText(value)
     label:SetTextColor(unpack(BUTTON_INK[role]))
@@ -183,6 +176,24 @@ local function button(parent, value, x, y, w, callback, role)
     b:SetScript("OnEnable", function(self) self:SetAlpha(1) end)
     b:SetScript("OnDisable", function(self) self:SetAlpha(.45) end)
     return b
+end
+
+-- Chips: cream label always; accent only on the underline / selected fill.
+local function paintChip(b, on, accent)
+    if not b then return end
+    local face = on and BUTTON_FACE.primary or BUTTON_FACE.quiet
+    if b.bg and b.bg.SetColorTexture then b.bg:SetColorTexture(unpack(face)) end
+    if b.label and b.label.SetTextColor then
+        b.label:SetTextColor(unpack(on and GOLD or BUTTON_INK.quiet))
+    end
+    if b.mark then
+        b.mark:SetShown(on == true)
+        if on and accent then
+            b.mark:SetColorTexture(accent[1], accent[2], accent[3], 1)
+        elseif on then
+            b.mark:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+        end
+    end
 end
 
 local function tip(frame, title, body)
@@ -208,9 +219,8 @@ local function edit(parent, x, y, w, max, multi)
     e:SetAutoFocus(false)
     e:SetMaxBytes(max)
     e:SetMultiLine(multi == true)
-    -- Light text: the field is a dark well, so parchment ink would vanish.
     e:SetTextColor(unpack(WHITE))
-    rect(e, 0, 0, w, h, { .12, .09, .06, .92 })
+    rect(e, 0, 0, w, h, FIELD)
     local line = rect(e, 0, h - 1, w, 1, EDGE)
     e:SetScript("OnEditFocusGained", function() line:SetColorTexture(unpack(GOLD)) end)
     e:SetScript("OnEditFocusLost", function() line:SetColorTexture(EDGE[1], EDGE[2], EDGE[3], EDGE[4]) end)
@@ -260,13 +270,18 @@ A.UI = {
     FRAME_MUTED = FRAME_MUTED,
     ALERT = ALERT,
     FIELD_HINT = FIELD_HINT,
+    DUSK = DUSK,
+    PAGE_VEIL = PAGE_VEIL,
+    FIELD = FIELD,
     STONE = STONE,
     ROW = ROW,
     ROW_ON = ROW_ON,
     BURGUNDY = BURGUNDY,
     EDGE = EDGE,
+    EDGE_STRONG = EDGE_STRONG,
     STANCES = STANCES,
     BUTTON_FACE = BUTTON_FACE,
+    BUTTON_INK = BUTTON_INK,
     paintFace = paintFace,
     paintParchment = paintParchment,
     hexColor = hexColor,
@@ -275,6 +290,7 @@ A.UI = {
     box = box,
     panel = panel,
     button = button,
+    paintChip = paintChip,
     tip = tip,
     edit = edit,
     shorten = shorten,

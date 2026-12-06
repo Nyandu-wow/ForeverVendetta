@@ -74,6 +74,7 @@ function A.init()
     if type(A.store.scores) ~= "table" then A.store.scores = {} end
     if type(A.store.sightings) ~= "table" then A.store.sightings = {} end
     if type(A.store.ignored) ~= "table" then A.store.ignored = {} end
+    if type(A.store.pins) ~= "table" then A.store.pins = {} end
     if A.migratePlaces then A.migratePlaces() end
     local s = A.store.settings
     if s.sound == nil then s.sound = true end
@@ -119,6 +120,37 @@ function A.unignoreEnemy(name, realm)
     A.store.ignored[who.key] = nil
     if A.changed then A.changed() end
     return true
+end
+
+-- Pin is local only (not whispered). Keyed by enemy+place slot, like sightings.
+function A.pinSlot(enemyKey, place)
+    if not A.plain(enemyKey, "string") then return nil end
+    return A.slotKey(enemyKey, A.normalizePlace(place or "world"))
+end
+
+function A.isPinned(enemyKey, place)
+    if not A.store or type(A.store.pins) ~= "table" then return false end
+    local slot = A.pinSlot(enemyKey, place)
+    return slot and A.store.pins[slot] == true
+end
+
+function A.setPinned(enemyKey, place, on)
+    if not A.plain(enemyKey, "string") then return false, "No enemy." end
+    place = A.normalizePlace(place or "world")
+    A.store.pins = A.store.pins or {}
+    local slot = A.slotKey(enemyKey, place)
+    if on then A.store.pins[slot] = true else A.store.pins[slot] = nil end
+    if A.changed then A.changed() end
+    return true
+end
+
+function A.normalizeGold(value)
+    local n = tonumber(value)
+    if not n then return 0 end
+    n = math.floor(n)
+    if n < 0 then n = 0 end
+    if n > 1000000 then n = 1000000 end
+    return n
 end
 
 -- Zone + clock when a listed enemy was last visible to this client.
@@ -242,7 +274,10 @@ function A.untrust(name)
 end
 
 function A.validReport(r)
-    return type(r) == "table" and A.plain(r.name, "string") and A.plain(r.realm, "string")
+    if type(r) ~= "table" then return false end
+    -- Gold is optional; anything but a whole number in range is rejected, not clamped.
+    if r.gold ~= nil and (not A.plain(r.gold, "number") or A.normalizeGold(r.gold) ~= r.gold) then return false end
+    return A.plain(r.name, "string") and A.plain(r.realm, "string")
         and A.plain(r.note, "string") and r.name:find("%s") ~= nil
         and A.identity(r.name, r.realm) ~= nil
         and A.text(r.name, 64) == r.name and A.text(r.realm, 48) == r.realm
@@ -257,15 +292,29 @@ function A.merge(owner, r)
     local who = A.identity(r.name, r.realm)
     local place = A.placeOrWorld(r.place)
     r.place = place
+    r.gold = A.normalizeGold(r.gold)
     local slot = A.slotKey(who.key, place)
     local bucket = A.store.reports[owner] or {}
     local old = bucket[slot]
-    if old and old.rev >= r.rev then return false end
+    if old and old.rev > r.rev then return false end
+    if old and old.rev == r.rev then
+        -- Same revision: allow gold enrichment only (compat twin + gold packet).
+        local incoming = A.normalizeGold(r.gold)
+        local have = A.normalizeGold(old.gold)
+        if incoming > have and r.deleted == old.deleted and r.mode == old.mode
+            and r.note == old.note and A.placeOrWorld(old.place) == place then
+            old.gold = incoming
+            A.invalidateMatchIndex()
+            A.changed()
+            return true
+        end
+        return false
+    end
     -- Tombstones count towards this bound. Never evict a removal and revive stale data.
     if not old and A.count(bucket) >= A.MAX_REPORTS then return false end
     -- Withdrawn reports keep identity for sync, but reasons should not linger locally.
     if r.deleted then
-        r = { name = r.name, realm = r.realm, note = "", mode = r.mode, rev = r.rev, deleted = true, place = place }
+        r = { name = r.name, realm = r.realm, note = "", mode = r.mode, rev = r.rev, deleted = true, place = place, gold = 0 }
     end
     A.store.reports[owner] = bucket
     bucket[slot] = r
@@ -274,17 +323,19 @@ function A.merge(owner, r)
     return true
 end
 
-function A.report(name, note, mode, deleted, realm, place)
+function A.report(name, note, mode, deleted, realm, place, gold)
     local who = A.identity(name, realm)
     note, mode = A.text(note or "", 96), mode or "AVENGE"
     place = A.placeOrWorld(place or (A.listPlace and A.listPlace()) or "world")
+    gold = A.normalizeGold(gold)
+    if deleted then gold = 0 end
     if not who or not who.name:find("%s") or not note or not A.modes[mode] then
         return false, "Use a full name, a reason up to 96 bytes, and AVENGE / AVOID / WATCH."
     end
     local slot = A.slotKey(who.key, place)
     local old = A.store.reports[A.me.key][slot]
     local r = { name = who.name, realm = who.realm, note = deleted and "" or note, mode = mode,
-        rev = old and old.rev + 1 or 1, deleted = deleted == true, place = place }
+        rev = old and old.rev + 1 or 1, deleted = deleted == true, place = place, gold = gold }
     if not A.merge(A.me.key, r) then return false, "Report limit reached (200, including removals)." end
     if A.broadcast then A.broadcast(r) end
     return true

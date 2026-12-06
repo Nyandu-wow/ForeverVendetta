@@ -2,6 +2,14 @@ local _, A = ...
 A.PREFIX = "FVendetta1"
 A.MAX_REPORTS, A.MAX_FRIENDS = 200, 20
 A.modes = { AVENGE = true, AVOID = true, WATCH = true }
+-- One-tap reason shortcuts for the report editor (fills the note field).
+A.REASON_CHIPS = { "Camped", "Killed me", "Ganked", "Body camp" }
+
+function A.formatGold(gold)
+    gold = A.normalizeGold and A.normalizeGold(gold) or tonumber(gold) or 0
+    if gold <= 0 then return "" end
+    return gold .. "g promised"
+end
 
 -- Secret values throw on boolean tests, comparison, concatenation, and arithmetic.
 -- issecretvalue itself is safe. type() is not consulted until the value is readable.
@@ -60,7 +68,7 @@ function A.print(msg)
 end
 
 -- Keep in sync with ## Version in ForeverVendetta.toc (fallback when metadata APIs are missing).
-A.VERSION = "0.1.48"
+A.VERSION = "0.1.54"
 
 function A.addonVersion()
     local name = "ForeverVendetta"

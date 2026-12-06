@@ -66,19 +66,26 @@ function A.syncStatus()
     return "Queue clear. Sync still needs both characters online together."
 end
 
-function A.wire(r)
+function A.wire(r, opts)
     -- Withdrawn reports still sync identity + revision, but reasons are not resent.
-    -- place is world|battleground. Older clients ignore a trailing field they do not parse
-    -- only if we keep a compatible pattern — receivers accept with or without place.
+    -- place is world|battleground. Gold promised is optional: omitted when 0 so older
+    -- clients still accept the packet (they stop at place).
+    -- opts.stripGold: digest/compat form without the trailing gold field.
     local note = r.deleted and "" or r.note
     local place = A.placeOrWorld(r.place)
-    return table.concat({ "1", "E", tostring(r.rev), r.deleted and "1" or "0",
-        r.mode, r.name, r.realm, note, place }, "|")
+    local gold = A.normalizeGold and A.normalizeGold(r.gold) or 0
+    if r.deleted or (type(opts) == "table" and opts.stripGold) then gold = 0 end
+    local parts = { "1", "E", tostring(r.rev), r.deleted and "1" or "0",
+        r.mode, r.name, r.realm, note, place }
+    if gold > 0 then parts[#parts + 1] = tostring(gold) end
+    return table.concat(parts, "|")
 end
 
 local function digest(bucket)
+    -- Hash the gold-free wire so mixed-version friends still converge on hello/Q.
+    -- Gold still rides on E packets; same-rev enrichment applies it when both peers are new.
     local lines = {}
-    for _, r in pairs(bucket or {}) do lines[#lines + 1] = A.wire(r) end
+    for _, r in pairs(bucket or {}) do lines[#lines + 1] = A.wire(r, { stripGold = true }) end
     table.sort(lines)
     local hash = 5381.0
     for _, line in ipairs(lines) do
@@ -95,6 +102,16 @@ local function enqueue(peer, text)
     queued[id] = true
     queue[#queue + 1] = { peer = peer, text = text, id = id, attempts = 0 }
     return true
+end
+
+-- Gold>0 packets are invisible to older clients. Send a place-only twin first so they
+-- still store the report; newer clients then enrich gold at the same revision.
+local function enqueueReport(peer, r)
+    local gold = A.normalizeGold and A.normalizeGold(r.gold) or 0
+    if not r.deleted and gold > 0 then
+        enqueue(peer, A.wire(r, { stripGold = true }))
+    end
+    enqueue(peer, A.wire(r))
 end
 
 -- Drop queued whispers as soon as trust ends so a late pump cannot send them.
@@ -119,7 +136,7 @@ function A.sync()
 end
 
 function A.broadcast(r)
-    for _, peer in pairs(A.store.friends) do enqueue(peer, A.wire(r)) end
+    for _, peer in pairs(A.store.friends) do enqueueReport(peer, r) end
 end
 
 -- Never accept an author in a packet: Blizzard's sender is the report owner.
@@ -151,11 +168,15 @@ function A.receive(prefix, text, channel, sender)
         markHeard(who.key)
         if now and lastSnapshot[who.key] and now - lastSnapshot[who.key] < 60 then return end
         if now then lastSnapshot[who.key] = now end
-        for _, r in pairs(A.store.reports[A.me.key]) do enqueue(peer, A.wire(r)) end
+        for _, r in pairs(A.store.reports[A.me.key]) do enqueueReport(peer, r) end
         if A.refresh then A.refresh() end
         return
     end
-    local rev, deleted, mode, name, realm, note, place = text:match("^1|E|(%d+)|([01])|([^|]+)|([^|]+)|([^|]+)|([^|]*)|([^|]*)$")
+    local rev, deleted, mode, name, realm, note, place, goldText =
+        text:match("^1|E|(%d+)|([01])|([^|]+)|([^|]+)|([^|]+)|([^|]*)|([^|]*)|(%d+)$")
+    if not rev then
+        rev, deleted, mode, name, realm, note, place = text:match("^1|E|(%d+)|([01])|([^|]+)|([^|]+)|([^|]+)|([^|]*)|([^|]*)$")
+    end
     if not rev then
         rev, deleted, mode, name, realm, note = text:match("^1|E|(%d+)|([01])|([^|]+)|([^|]+)|([^|]+)|([^|]*)$")
         place = "world"
@@ -167,7 +188,9 @@ function A.receive(prefix, text, channel, sender)
     if deleted == "1" then note = "" end
     place = A.normalizePlace(place)
     if not place then return end
-    local r = { rev = tonumber(rev), deleted = deleted == "1", mode = mode, name = name, realm = realm, note = note, place = place }
+    local gold = A.normalizeGold and A.normalizeGold(goldText) or 0
+    if deleted == "1" then gold = 0 end
+    local r = { rev = tonumber(rev), deleted = deleted == "1", mode = mode, name = name, realm = realm, note = note, place = place, gold = gold }
     markHeard(who.key)
     if A.merge(who.key, r) then
         local stamp = stampNow()

@@ -1,5 +1,36 @@
 # Forever Vendetta
 
+## 0.1.54
+
+- Instrument UI pass: dusk layered grounds, cream text ladder, one ember accent, 1px hairlines, quiet segment tabs, flat dusk warning plates.
+- One-focus copy: shorter empty states and feedback; banner heading is the stance (or Listed); killer offer asks "Add this killer?".
+- Dropped spellbook parchment panels and PaperDoll tab art so the window reads deliberate over the game world.
+
+## 0.1.53
+
+- Gold reports now also queue a place-only whisper so older friends still receive the listing; same-revision packets can enrich gold afterward. Hello digests ignore gold so mixed versions stop thrashing sync.
+- Pin lives on the read card only (no longer overlaps the gold field while editing).
+- Gold field rejects non-numeric input instead of silently saving 0.
+
+## 0.1.52
+
+- Warning banner now shows the gold promised (highest among matching reports).
+- Fix: report validation no longer reads the gold field before confirming the packet is a table; bad or out-of-range gold is rejected instead of clamped.
+
+## 0.1.51
+
+- Quick reason chips on the report editor: Camped, Killed me, Ganked, Body camp.
+- Local **Pin** / **Pinned** filter: pinned enemies sort to the top of World/BG lists (not shared).
+- Optional **gold promised** on a report (text only, no mail/COD). Synced to trusted friends when above 0; omitted from the whisper when 0 so older clients still accept the packet.
+
+## 0.1.50
+
+- Chip contrast: selected Avenge/Avoid/Watch and filter buttons keep cream/gold labels; stance color only on the underline (no more red-on-dark-wood text).
+- Page veil eased a notch so cream text stays crisp; text fields are a softer inset instead of a black bar.
+
+## 0.1.49
+
+- Softer contrast: the spellbook page is veiled down to a warm brown so it sits with the dark frame, and page text is cream instead of dark ink on a glowing sheet. Text fields are a soft inset instead of a black bar.
 ## 0.1.48
 
 - Readability pass on the Forever skin: light text inside the dark search/name/reason fields (was dark ink on near-black); sepia section headings on parchment instead of washed-out gold; dark Professions-style inset behind the parchment pages so frame text, feedback, and tabs stay legible; error feedback in bright red.
