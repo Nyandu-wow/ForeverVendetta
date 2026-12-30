@@ -7,7 +7,7 @@ function A.testAlert()
 end
 
 local function help()
-    A.print("/fv opens the window. World, Battlegrounds, Friends, and Alerts are the tabs.")
+    A.print("/fv opens the window. Overview, World, Battlegrounds, Friends, and Alerts are the tabs.")
     A.print("Minimap button: left-click opens, right-click friends. /fv minimap on/off")
     A.print("/fv options opens the AddOns options page.")
     A.print("/fv add Full Name; reason  |  /fv target reason  |  /fv remove Full Name")

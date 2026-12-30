@@ -1,9 +1,9 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever, camelot
 ## Title: Forever Vendetta
-## Notes: Free friends-only enemy notes with visible-unit warnings. No Internet. /fv
+## Notes: Friends-only PvP intelligence. Reports, trust, and visible-unit warnings. No Internet. /fv
 ## Author: Nyandu
-## Version: 0.1.55
+## Version: 0.2.0
 ## X-License: All Rights Reserved
 ## X-Website: https://github.com/Nyandu-wow/ForeverVendetta
 ## IconTexture: Interface\Icons\Ability_DualWield
@@ -26,6 +26,7 @@ UI\Widgets.lua
 UI\Banner.lua
 UI\Friends.lua
 UI\Alerts.lua
+UI\Overview.lua
 UI\Window.lua
 UI\Minimap.lua
 UI\Options.lua

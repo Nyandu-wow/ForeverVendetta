@@ -14,6 +14,7 @@ local ctx = {
     historyBlocks = {},
     attackerButtons = {},
     view = "world",
+    overviewRows = {},
     page = 1,
     friendPage = 1,
     filter = "ALL",
@@ -34,6 +35,17 @@ end
 
 local function onList()
     return ctx.view == "world" or ctx.view == "battlegrounds"
+end
+
+local function fieldHasFocus()
+    local fields = {
+        ctx.ui.search, ctx.ui.name, ctx.ui.note, ctx.ui.gold,
+        ctx.ui.friendName, ctx.ui.trustCmd,
+    }
+    for _, field in ipairs(fields) do
+        if field and field.HasFocus and field:HasFocus() then return true end
+    end
+    return false
 end
 
 -- One charcoal ledger inside the normal WoW frame.
@@ -366,7 +378,15 @@ local function refreshEditor(lookup)
             local mixed = A.count(g.modes) > 1
             local s = stanceInfo(g.modes.AVOID and "AVOID" or (g.modes.AVENGE and "AVENGE" or "WATCH"))
             local line = mixed and "Mixed stances from friends" or (s.label .. " · " .. s.hint)
-            ctx.ui.detailBlurb:SetText(line .. "\n" .. reportSummary(g))
+            local enemyKey = g.enemyKey or (g.reports[1] and A.splitSlot(g.reports[1].key))
+            local seen = enemyKey and A.sightingFor and A.sightingFor(enemyKey, g.place or A.listPlace())
+            local seenLine = "Logged: not seen on this character yet"
+            if seen and (tonumber(seen.ts) or 0) > 0 then
+                seenLine = "Logged: last seen " .. (A.formatSeenShort(seen) or "")
+            end
+            local score = enemyKey and A.scoreFor and A.scoreFor(enemyKey, g.place or A.listPlace()) or { deaths = 0, kills = 0 }
+            local guess = "Guessed: D" .. (score.deaths or 0) .. "/K" .. (score.kills or 0) .. " local only"
+            ctx.ui.detailBlurb:SetText(line .. "\n" .. reportSummary(g) .. "\n" .. seenLine .. "\nOpinion: each report keeps its author.\n" .. guess)
             ctx.ui.detailBlurb:SetTextColor(unpack(mixed and UI.INK_MUTED or s.color))
             ctx.ui.detailBlurb:Show()
         else
@@ -498,7 +518,10 @@ function A.refresh()
         end
     end
     ctx.lastFiltered = filtered
-    if ctx.view == "friends" then
+    if ctx.view == "overview" then
+        ctx.ui.heading:SetText("Overview")
+        ctx.ui.summary:SetText("Seen, mixed reports, attackers, and sync.")
+    elseif ctx.view == "friends" then
         local friendsN = A.count(A.store.friends)
         ctx.ui.heading:SetText("Trusted friends")
         ctx.ui.summary:SetText(friendsN .. (friendsN == 1 and " character. " or " characters. ") .. "Both sides add each other.")
@@ -512,6 +535,7 @@ function A.refresh()
         ctx.ui.heading:SetText("World PvP")
         ctx.ui.summary:SetText(#all .. (#all == 1 and " world enemy" or " world enemies") .. " · local D/K")
     end
+    if A.refreshOverview then A.refreshOverview(ctx) end
     if ctx.ui.prev then ctx.ui.prev:Hide() end
     if ctx.ui.next then ctx.ui.next:Hide() end
     if ctx.ui.pagination then ctx.ui.pagination:Hide() end
@@ -540,7 +564,7 @@ function A.refresh()
             if g then
                 if ctx.selected == g.key then selectionInFilter = true end
                 row:SetPoint("TOPLEFT", 0, -(i - 1) * rowH)
-                row.name:SetText(UI.shorten(g.name, 22))
+                row.name:SetText(UI.shorten(g.name, 30))
                 UI.paintFace(row.classIcon, row.raceIcon, A.faceFor and A.faceFor(g.key))
                 local mixed = A.count(g.modes) > 1
                 local s = stanceInfo(g.modes.AVOID and "AVOID" or (g.modes.AVENGE and "AVENGE" or "WATCH"))
@@ -647,6 +671,9 @@ function A.refresh()
     end
     ctx.ui.cooldownLabel:SetText(A.store.settings.cooldown .. " seconds")
     if ctx.ui.cooldown:GetValue() ~= A.store.settings.cooldown then ctx.ui.cooldown:SetValue(A.store.settings.cooldown) end
+    local placeNow = A.pvpPlaceLabel and A.pvpPlaceLabel(A.pvpPlace and A.pvpPlace() or "world") or "World"
+    local queued = A.pendingCount and A.pendingCount() or 0
+    local status = placeNow .. " · " .. A.count(A.store.friends) .. " friends · " .. queued .. " queued"
     if ctx.view == "alerts" then
         local places = {}
         if A.store.settings.world ~= false then places[#places + 1] = "World" end
@@ -689,7 +716,7 @@ function A.refresh()
             if ctx.ui.gameFriendEmpty then ctx.ui.gameFriendEmpty:SetShown(#picks == 0) end
         end
     else
-        ctx.ui.footer:SetText("")
+        ctx.ui.footer:SetText(status)
     end
     if ctx.ui.syncNote then ctx.ui.syncNote:SetText(ctx.syncNote()) end
 end
@@ -725,9 +752,9 @@ ctx.refreshAttackers = function()
         ctx.ui.historyTitle:ClearAllPoints()
         ctx.ui.historyScroll:ClearAllPoints()
         if not editing then
-            ctx.ui.historyTitle:SetPoint("TOPLEFT", 12, -118)
-            ctx.ui.historyScroll:SetPoint("TOPLEFT", 12, -134)
-            ctx.ui.historyScroll:SetSize(histW, 210)
+            ctx.ui.historyTitle:SetPoint("TOPLEFT", 12, -156)
+            ctx.ui.historyScroll:SetPoint("TOPLEFT", 12, -172)
+            ctx.ui.historyScroll:SetSize(histW, 230)
         elseif showAttackers then
             if ctx.ui.attackerLabel then
                 ctx.ui.attackerLabel:ClearAllPoints()
@@ -1111,6 +1138,10 @@ ctx.build = function()
     if ctx.panel.EnableKeyboard then ctx.panel:EnableKeyboard(true) end
     ctx.panel:SetScript("OnKeyDown", function(self, key)
         if key == "ESCAPE" then
+            if fieldHasFocus() then
+                if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(true) end
+                return
+            end
             A.close()
             if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
         elseif self.SetPropagateKeyboardInput then
@@ -1138,7 +1169,14 @@ ctx.build = function()
     if ctx.pages.enemies.EnableMouse then ctx.pages.enemies:EnableMouse(false) end
     ctx.pages.enemies:Hide()
 
+    ctx.pages.overview = CreateFrame("Frame", nil, ctx.panel)
+    ctx.pages.overview:SetPoint("TOPLEFT", 0, -30)
+    ctx.pages.overview:SetSize(UI.W, UI.H - 30)
+    if ctx.pages.overview.EnableMouse then ctx.pages.overview:EnableMouse(false) end
+    ctx.pages.overview:Hide()
+
     for i, item in ipairs({
+        { "overview", "Overview" },
         { "world", "World" },
         { "battlegrounds", "Battlegrounds" },
         { "friends", "Friends" },
@@ -1156,8 +1194,8 @@ ctx.build = function()
         end
         -- Quiet segment tabs: slate face, accent underline when selected.
         local b = CreateFrame("Button", nil, ctx.panel)
-        b:SetPoint("TOPLEFT", 18 + (i - 1) * 100, -72)
-        b:SetSize(96, 28)
+        b:SetPoint("TOPLEFT", 16 + (i - 1) * 108, -76)
+        b:SetSize(104, 26)
         b.caption = caption
         b.bg = b:CreateTexture(nil, "BACKGROUND")
         b.bg:SetAllPoints()
@@ -1178,6 +1216,7 @@ ctx.build = function()
     UI.rect(ctx.panel, splitX, UI.CONTENT_Y or 96, 1, UI.CONTENT_H or 368, UI.EDGE or { 1, 1, 1, .10 }, "ARTWORK")
 
     buildEnemies()
+    if A.buildOverviewUI then A.buildOverviewUI(ctx) end
     A.buildFriendsUI(ctx)
     A.buildAlertsUI(ctx)
     local footY = UI.H - 28

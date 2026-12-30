@@ -194,7 +194,7 @@ local function boot(name, saved, setup)
     for _, file in ipairs({
         "Core/Util.lua", "Core/Identity.lua", "Core/Store.lua", "Core/Social.lua", "Core/Scores.lua", "Core/Detect.lua",
         "Core/Tips.lua", "Core/Plates.lua", "Comms.lua",
-        "UI/Widgets.lua", "UI/Banner.lua", "UI/Friends.lua", "UI/Alerts.lua", "UI/Window.lua", "UI/Minimap.lua", "UI/Options.lua",
+        "UI/Widgets.lua", "UI/Banner.lua", "UI/Friends.lua", "UI/Alerts.lua", "UI/Overview.lua", "UI/Window.lua", "UI/Minimap.lua", "UI/Options.lua",
         "ForeverVendetta.lua",
     }) do
         local chunk
@@ -1811,6 +1811,96 @@ test("Trust and inbound reports require First Last names", function()
     eq(#x.a.entries(), 0)
     x.a.receive(x.a.PREFIX, "1|E|1|0|AVENGE|Grim Reaper|Forever|Camp|world", "WHISPER", "Bob Stone-Forever")
     eq(#x.a.entries(), 1)
+end)
+
+test("PARTY_KILL does not credit two-word NPCs", function()
+    local x = boot("Alice River")
+    x.enemy.player = false
+    x.enemy.first, x.enemy.last = "Pridewing", "Consort"
+    x.env.UnitGUID = function(unit)
+        if unit == "player" then return "Player-1" end
+        if unit == "target" then return "Creature-1" end
+    end
+    x.a.onPartyKill("Player-1", "Creature-1")
+    eq(x.a.scoreFor("pridewing consort-forever", "world").kills, 0)
+    x.enemy.player = true
+    x.enemy.first, x.enemy.last = "Grim", "Reaper"
+    x.env.UnitGUID = function(unit)
+        if unit == "player" then return "Player-1" end
+        if unit == "target" then return "Player-2" end
+    end
+    x.a.onPartyKill("Player-1", "Player-2")
+    eq(x.a.scoreFor("grim reaper-forever", "world").kills, 1)
+end)
+
+test("Sightings survive reload with wall-clock ages", function()
+    local x = boot("Alice River")
+    check(x.a.report("Grim Reaper", "Camp", "AVENGE"))
+    x.a.recordSighting("grim reaper-forever", "world")
+    local seen = x.a.sightingFor("grim reaper-forever", "world")
+    check(seen.ts > 0)
+    eq(x.a.formatSeenWhen({ ts = 41666 }, 1700000000), "earlier session")
+    eq(x.a.formatSeenWhen({ ts = 1000 }, 1120), "2m ago")
+end)
+
+test("Fallback forever realm bucket merges into the live realm", function()
+    local saved = {
+        realms = {
+            forever = {
+                friends = { ["bob stone-forever"] = { name = "Bob Stone", realm = "Forever", key = "bob stone-forever" } },
+                reports = {
+                    ["alice river-forever"] = {
+                        ["grim reaper-forever|p:world"] = {
+                            name = "Grim Reaper", realm = "Forever", note = "From fallback",
+                            mode = "WATCH", rev = 1, deleted = false, place = "world",
+                        },
+                    },
+                },
+                owners = { ["alice river-forever"] = "Alice River" },
+                settings = {},
+            },
+        },
+    }
+    local x = boot("Alice River", saved, function(env)
+        env.GetNormalizedRealmName = function() return "CamWoweu5Realm6PvP" end
+    end)
+    eq(x.a.count(x.a.store.friends), 1)
+    eq(#x.a.entries("world"), 1)
+    eq(x.a.entries("world")[1].report.note, "From fallback")
+end)
+
+test("Arena scoring does not crash and lands on the world slot", function()
+    local x = boot("Alice River")
+    x.instance(true, "arena")
+    x.a.recordMyKill("Grim Reaper")
+    eq(x.a.scoreFor("grim reaper-forever", "world").kills, 1)
+    x.a.recordSighting("grim reaper-forever", "arena")
+    check(x.a.sightingFor("grim reaper-forever", "world") ~= nil)
+end)
+
+test("Sightings record even when world alerts are off", function()
+    local x = boot("Alice River")
+    check(x.a.report("Grim Reaper", "Camp", "AVENGE"))
+    x.a.store.settings.world = false
+    x.a.detect("target")
+    check(x.a.sightingFor("grim reaper-forever", "world") ~= nil)
+    eq(#x.sounds, 0)
+end)
+
+test("Overview tab opens and keeps World as the default ledger", function()
+    local x = boot("Alice River")
+    x.a.toggle()
+    findWidget(x, "FontString", "World PvP")
+    click(x, "Overview")
+    findWidget(x, "FontString", "Overview")
+    click(x, "World")
+    findWidget(x, "FontString", "World PvP")
+end)
+
+test("Corrupt report rows are skipped instead of crashing the ledger", function()
+    local x = boot("Alice River")
+    x.a.store.reports[x.a.me.key]["junk"] = "not-a-table"
+    eq(#x.a.entries(), 0)
 end)
 
 print("Passed " .. passed .. " Forever Vendetta regression tests.")

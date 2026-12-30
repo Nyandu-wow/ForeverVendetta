@@ -18,9 +18,17 @@ function A.tabPlace(view)
 end
 
 -- Storage slot for one enemy report in one place. Legacy keys have no |p: suffix.
+-- Local scores/sightings/pins only store world or battleground. Arena and
+-- unknown places must never concatenate a nil suffix (that used to crash).
+function A.localPlace(place)
+    place = place or (A.pvpPlace and A.pvpPlace()) or "world"
+    if place == "battleground" or place == "bg" or place == "pvp" then return "battleground" end
+    return "world"
+end
+
 function A.slotKey(enemyKey, place)
     if not A.plain(enemyKey, "string") then return nil end
-    return enemyKey .. "|p:" .. A.normalizePlace(place)
+    return enemyKey .. "|p:" .. (A.normalizePlace(place) or A.localPlace(place))
 end
 
 function A.splitSlot(slot)

@@ -59,9 +59,10 @@ function A.buildAlertsUI(ctx)
         end)
         ui.checks.minimapButton = c
     end
-    UI.text(left, "Detection: nameplates, target, focus, mouseover.", 12, 268, 330, "GameFontHighlightSmall", UI.INK_MUTED)
-    UI.text(left, "Chat shows name + stance; the reason stays on the banner.", 12, 288, 330, "GameFontHighlightSmall", UI.INK_MUTED)
-    UI.text(left, "Per-enemy mute: select them on World/BG, then Mute alerts.", 12, 308, 330, "GameFontHighlightSmall", UI.INK_MUTED)
+    UI.text(left, "Detection: nameplates, target, focus, mouseover.", 12, ch - 100, lw - 40, "GameFontHighlightSmall", UI.INK_MUTED)
+    UI.text(left, "Chat shows name + stance; the reason stays on the banner.", 12, ch - 80, lw - 40, "GameFontHighlightSmall", UI.INK_MUTED)
+    UI.text(left, "Per-enemy mute: select them on World/BG, then Mute alerts.", 12, ch - 60, lw - 40, "GameFontHighlightSmall", UI.INK_MUTED)
+    UI.text(left, "Logged sightings still record when warnings are off for this place.", 12, ch - 40, lw - 40, "GameFontHighlightSmall", UI.LOGGED or UI.INK_MUTED)
 
     local right = UI.panel(p, 16 + lw + 12, cy, ew, ch)
     UI.text(right, "Warning sound", 12, 8, 280, "GameFontNormal", UI.HEAD)
@@ -126,7 +127,7 @@ function A.buildAlertsUI(ctx)
         end)
         ui.checks[spec[1]] = c
     end
-    UI.button(right, "Preview alert", 12, 304, 290, function()
+    UI.button(right, "Preview alert", 12, ch - 48, ew - 36, function()
         A.testAlert()
         ctx.feedback("Test alert played using your current settings.")
     end, "primary")

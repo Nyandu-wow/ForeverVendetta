@@ -12,6 +12,7 @@ Only characters you add under **Friends** can receive addon whispers from you. P
 - Enemy full name and realm label
 - Stance (Avenge / Avoid / Watch)
 - Your written reason (up to 96 bytes), for active reports only
+- Optional gold promised, when above 0 (friends-only text; no mail or COD)
 - Revision and withdrawn markers
 
 Withdrawn reports still sync the enemy identity so friends can hide them, but the reason is cleared on the wire and in local tombstones.

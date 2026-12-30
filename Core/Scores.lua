@@ -10,7 +10,7 @@ local lastKillAt = {}
 local attackers = {}
 
 local function scoreKey(enemyKey, place)
-    return A.slotKey(enemyKey, place or A.normalizePlace(A.pvpPlace and A.pvpPlace() or "world"))
+    return A.slotKey(enemyKey, A.localPlace and A.localPlace(place) or (place or "world"))
 end
 
 function A.scoreFor(enemyKey, place)
@@ -124,8 +124,11 @@ end
 -- Session-only attackers (death recap / damage taken / targeting you). Not whispered.
 function A.noteAttacker(who, place, why)
     if not who or not A.plain(who.key, "string") then return end
-    place = A.normalizePlace(place or "world")
+    place = A.localPlace and A.localPlace(place) or A.normalizePlace(place or "world") or "world"
     local now = A.clock() or 0
+    local reason = A.plain(why, "string") and why or "Attacked you"
+    local alreadyFront = attackers[1] and attackers[1].key == who.key and attackers[1].place == place
+        and attackers[1].why == reason
     for i = #attackers, 1, -1 do
         if attackers[i].key == who.key and attackers[i].place == place then
             table.remove(attackers, i)
@@ -136,15 +139,16 @@ function A.noteAttacker(who, place, why)
         name = who.name,
         realm = who.realm,
         place = place,
-        why = A.plain(why, "string") and why or "Attacked you",
+        why = reason,
         ts = now,
     })
     while #attackers > ATTACKER_CAP do attackers[#attackers] = nil end
-    if A.changed then A.changed() end
+    -- Targeting-you scans every second; do not rebuild the open window unless the set changed.
+    if not alreadyFront and A.changed then A.changed() end
 end
 
 function A.recentAttackers(placeFilter)
-    placeFilter = placeFilter and A.normalizePlace(placeFilter) or nil
+    placeFilter = placeFilter and (A.localPlace and A.localPlace(placeFilter) or A.normalizePlace(placeFilter)) or nil
     local rows = {}
     for i = 1, #attackers do
         local row = attackers[i]
@@ -203,7 +207,7 @@ end
 function A.considerKillerOffer(who, place)
     if not A.ready or not who then return false end
     if A.store.settings.deathOffer == false then return false end
-    place = A.normalizePlace(place or "world")
+    place = A.localPlace and A.localPlace(place) or "world"
     local slot = A.slotKey(who.key, place)
     local mine = A.store.reports[A.me.key] and A.store.reports[A.me.key][slot]
     if type(mine) == "table" and not mine.deleted then return false end
@@ -230,10 +234,7 @@ end
 
 function A.resolveMyDeath()
     if not A.ready then return end
-    local place = A.normalizePlace(A.pvpPlace and A.pvpPlace() or "world")
-    if place == "battleground" and A.store.settings.battlegrounds ~= true and A.store.settings.scoreBattlegrounds ~= true then
-        -- Still count deaths in BG if the player uses the BG tab; scores are local.
-    end
+    local place = A.localPlace and A.localPlace() or "world"
     -- Confirmed enemy players only — never pop Add-killer for a PvE mob.
     local names = {}
     local recap = readRecap()
@@ -270,7 +271,7 @@ function A.recordMyKill(victimName)
     local now = A.clock() or 0
     if lastKillAt[who.key] and now - lastKillAt[who.key] < KILL_DEDUPE then return end
     lastKillAt[who.key] = now
-    bump(who.key, A.normalizePlace(A.pvpPlace and A.pvpPlace() or "world"), "kills")
+    bump(who.key, A.localPlace and A.localPlace() or "world", "kills")
 end
 
 function A.onPartyKill(attackerGUID, victimGUID)
@@ -284,7 +285,10 @@ function A.onPartyKill(attackerGUID, victimGUID)
     if victim and A.plain(victimGUID, "string") then
         local targetGuid = A.call(UnitGUID, "target")
         if A.plain(targetGuid, "string") and targetGuid == victimGUID then
-            A.recordMyKill(victim.name)
+            -- Two-word NPC names look like First Last. Only credit confirmed players.
+            if A.flag(UnitIsPlayer, "target") then
+                A.recordMyKill(victim.name)
+            end
             return
         end
     end
@@ -312,5 +316,5 @@ function A.scanAttackerFocus()
     if not A.flag(UnitIsUnit, "targettarget", "player") then return end
     local who = A.unitName("target")
     if not who then return end
-    A.noteAttacker(who, A.normalizePlace(A.pvpPlace and A.pvpPlace() or "world"), "Targeting you")
+    A.noteAttacker(who, A.localPlace and A.localPlace() or "world", "Targeting you")
 end

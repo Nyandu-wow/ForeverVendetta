@@ -1,5 +1,14 @@
 # Forever Vendetta
 
+## 0.2.0
+
+- Intelligence shell: 880×600 window, Overview control-room, longer names, status strip, and Logged / Opinion / Guessed labels on the enemy profile.
+- Sightings now store Unix time so last-seen ages survive `/reload`. Older GetTime stamps show as “earlier session”.
+- PARTY_KILL credits confirmed players only. Two-word NPC names no longer become score rows.
+- The fallback `forever` SavedVariables bucket merges into the live realm once the real name is readable.
+- Sightings record even when alerts are off for the current place. Arena scores and sightings no longer crash on a nil place suffix.
+- Corrupt report rows are skipped. Escape in a text field still leaves the field first.
+
 ## 0.1.55
 
 - Shell overhaul: larger window (760×520), wider list and detail card, shared content grid for World/BG/Friends/Alerts.

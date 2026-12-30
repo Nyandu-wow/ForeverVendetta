@@ -2,11 +2,11 @@
 
 A small, standalone **WoW Forever / Camelot (Interface 16001)** addon for a private group of friends. Keep enemy reports, share reasons, and hear a warning when a listed enemy becomes visible.
 
-**Version 0.1.55 — Shell overhaul.**
+**Version 0.2.0 — Intelligence shell.**
 
 ## Install
 
-Extract `ForeverVendetta-0.1.55.zip` into the Forever client's `Interface/AddOns/` directory. The result must be `Interface/AddOns/ForeverVendetta/ForeverVendetta.toc` with the `Core/` and `UI/` Lua files beside it. Restart WoW if it was running when you installed the folder, then enable Forever Vendetta in AddOns. On Windows, rebuild with `powershell -File package.ps1` only — do not zip the whole repo folder.
+Extract `ForeverVendetta-0.2.0.zip` into the Forever client's `Interface/AddOns/` directory. The result must be `Interface/AddOns/ForeverVendetta/ForeverVendetta.toc` with the `Core/` and `UI/` Lua files beside it. Restart WoW if it was running when you installed the folder, then enable Forever Vendetta in AddOns. On Windows, rebuild with `powershell -File package.ps1` only — do not zip the whole repo folder.
 
 This addon is free of charge. It does not connect to the Internet. Reports move only as hidden whispers between characters you add by their full name. There are no ads, premium unlocks, or in-game donation prompts.
 
@@ -30,6 +30,7 @@ Open **Alerts** and use **Preview alert** before meeting an actual listed enemy.
 
 ## Using the window
 
+- **Overview:** recently seen enemies, mixed stances, last attacker, and sync health.
 - **World / Battlegrounds:** two separate enemy lists. A player can have different notes and stances in each. Search, stance, **Muted**, and **Seen** filters apply inside the open tab. Seen means you sighted that enemy on this character (local SavedVariables). Rows may show local **D/K** tallies and **last seen** zone/time; recently seen enemies sort to the top. Right-click an enemy player for **Add to Forever Vendetta**, or use **Add target** / the FV target-frame button.
 - **Your report:** click a row to **read** every report first (detail card). Use **Edit my report** / **Add your report** when you want to write. Reason chips fill common notes; optional gold promised is friends-only text (no mail). **Pin** keeps an enemy on top locally. Choosing a friend's enemy does not copy their reason into yours. Use **Add enemy** for manual entry or **Add target** for the selected enemy. The enemy list scrolls — no page buttons.
 - **Withdraw mine:** click once, then **Confirm removal**. This withdraws only your current character's report. The enemy remains listed if a friend still has a report.
@@ -114,4 +115,4 @@ The source has an offline mocked-API regression suite, which cannot prove Foreve
 
 Development tests live in `tests/run.lua`. Run with Lua 5.1 or later from the repository root: `lua tests/run.lua`. The build was also exercised with the Fengari development interpreter; it is not an addon dependency.
 
-To rebuild the ZIP on Windows, run `powershell -File package.ps1` from repository root. The output is `dist/ForeverVendetta-0.1.53.zip`. The zip contains only the TOC, Lua under `Core/` and `UI/`, README, changelog, and license. Policy, privacy, and security notes live in `docs/`. Avatar: `media/avatar-400.png`. ForeverLAN is a different addon and repository. Source: https://github.com/Nyandu-wow/ForeverVendetta
+To rebuild the ZIP on Windows, run `powershell -File package.ps1` from repository root. The output is `dist/ForeverVendetta-0.2.0.zip`. The zip contains only the TOC, Lua under `Core/` and `UI/`, README, changelog, and license. Policy, privacy, and security notes live in `docs/`. Avatar: `media/avatar-400.png`. ForeverLAN is a different addon and repository. Source: https://github.com/Nyandu-wow/ForeverVendetta

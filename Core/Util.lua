@@ -57,6 +57,19 @@ function A.clock()
     if A.plain(t, "number") then return t end
 end
 
+-- Unix time for anything that must survive /reload. GetTime restarts each session.
+function A.wallClock()
+    local t = A.call(time)
+    if A.plain(t, "number") and t > 0 then return t end
+    return A.clock()
+end
+
+-- GetTime stamps from older builds are small session clocks, not Unix time.
+function A.isSessionStamp(ts)
+    ts = tonumber(ts) or 0
+    return ts > 0 and ts < 1000000000
+end
+
 function A.count(t)
     local n = 0
     for _ in pairs(t) do n = n + 1 end
@@ -68,7 +81,7 @@ function A.print(msg)
 end
 
 -- Keep in sync with ## Version in ForeverVendetta.toc (fallback when metadata APIs are missing).
-A.VERSION = "0.1.55"
+A.VERSION = "0.2.0"
 
 function A.addonVersion()
     local name = "ForeverVendetta"

@@ -1,5 +1,84 @@
 local _, A = ...
 
+local function mergeBucket(dest, src)
+    if type(dest) ~= "table" or type(src) ~= "table" then return dest end
+    local function copyMap(key)
+        if type(src[key]) ~= "table" then return end
+        dest[key] = dest[key] or {}
+        for k, v in pairs(src[key]) do
+            if dest[key][k] == nil then dest[key][k] = v end
+        end
+    end
+    copyMap("friends")
+    copyMap("owners")
+    copyMap("ignored")
+    copyMap("pins")
+    copyMap("sightings")
+    copyMap("scores")
+    copyMap("lastReceived")
+    copyMap("lastHeard")
+    copyMap("lastSent")
+    if type(src.settings) == "table" then
+        dest.settings = dest.settings or {}
+        for k, v in pairs(src.settings) do
+            if dest.settings[k] == nil then dest.settings[k] = v end
+        end
+    end
+    if type(src.reports) == "table" then
+        dest.reports = dest.reports or {}
+        for owner, bucket in pairs(src.reports) do
+            if type(bucket) == "table" then
+                dest.reports[owner] = dest.reports[owner] or {}
+                for slot, r in pairs(bucket) do
+                    local prev = dest.reports[owner][slot]
+                    if type(r) == "table" and (type(prev) ~= "table" or (tonumber(r.rev) or 0) > (tonumber(prev.rev) or 0)) then
+                        dest.reports[owner][slot] = r
+                    end
+                end
+            end
+        end
+    end
+    return dest
+end
+
+-- Older logins could write the fallback bucket "forever" before realm APIs were readable.
+-- Merge that bucket into the live realm once the real name is known. Never drop the live bucket.
+function A.mergeFallbackRealm(liveKey)
+    if not A.plain(liveKey, "string") or liveKey == "" or liveKey == "forever" then return end
+    if type(A.db) ~= "table" or type(A.db.realms) ~= "table" then return end
+    local fallback = A.db.realms.forever
+    if type(fallback) ~= "table" or fallback._mergedInto == liveKey then return end
+    A.store = mergeBucket(A.store or {}, fallback)
+    A.db.realms[liveKey] = A.store
+    fallback._mergedInto = liveKey
+end
+
+function A.sanitizeStore()
+    if type(A.store) ~= "table" then return end
+    if type(A.store.reports) ~= "table" then A.store.reports = {} end
+    for owner, bucket in pairs(A.store.reports) do
+        if type(bucket) ~= "table" then
+            A.store.reports[owner] = {}
+        else
+            for key, r in pairs(bucket) do
+                if type(r) ~= "table" then bucket[key] = nil end
+            end
+        end
+    end
+    for _, key in ipairs({ "friends", "owners", "settings", "scores", "sightings", "ignored", "pins" }) do
+        if type(A.store[key]) ~= "table" then A.store[key] = {} end
+    end
+end
+
+function A.migrateSightingClocks()
+    if type(A.store) ~= "table" or type(A.store.sightings) ~= "table" then return end
+    for _, row in pairs(A.store.sightings) do
+        if type(row) == "table" and A.isSessionStamp and A.isSessionStamp(row.ts) then
+            row.legacySession = true
+        end
+    end
+end
+
 -- Early builds stored UnitFullName's surname in the realm field. Move those records
 -- onto the real realm so a manual add and a nameplate hit the same enemy.
 function A.repairStore()
@@ -68,7 +147,10 @@ function A.init()
     A.store = store
     A.me = A.unitName("player")
     if not A.me then return false end
+    if A.mergeFallbackRealm then A.mergeFallbackRealm(key) end
+    A.sanitizeStore()
     A.repairStore()
+    A.migrateSightingClocks()
     A.store.owners[A.me.key] = A.me.name
     if type(A.store.reports[A.me.key]) ~= "table" then A.store.reports[A.me.key] = {} end
     if type(A.store.scores) ~= "table" then A.store.scores = {} end
@@ -156,16 +238,16 @@ end
 -- Zone + clock when a listed enemy was last visible to this client.
 function A.recordSighting(enemyKey, place)
     if not A.ready or not A.plain(enemyKey, "string") then return end
-    place = A.normalizePlace(place or "world")
+    place = A.localPlace and A.localPlace(place) or A.normalizePlace(place or "world") or "world"
     A.store.sightings = A.store.sightings or {}
     local zone = A.call(GetZoneText) or A.call(GetRealZoneText) or ""
     if not A.plain(zone, "string") then zone = "" end
-    A.store.sightings[A.slotKey(enemyKey, place)] = { ts = A.clock() or 0, zone = zone }
+    A.store.sightings[A.slotKey(enemyKey, place)] = { ts = A.wallClock() or 0, zone = zone }
 end
 
 function A.sightingFor(enemyKey, place)
     if not A.store or type(A.store.sightings) ~= "table" or not A.plain(enemyKey, "string") then return nil end
-    local row = A.store.sightings[A.slotKey(enemyKey, A.normalizePlace(place or "world"))]
+    local row = A.store.sightings[A.slotKey(enemyKey, A.localPlace and A.localPlace(place) or A.normalizePlace(place or "world"))]
     if type(row) ~= "table" then return nil end
     return { ts = tonumber(row.ts) or 0, zone = A.plain(row.zone, "string") and row.zone or "" }
 end
@@ -181,7 +263,7 @@ function A.sightingCount(placeFilter)
                 n = n + 1
             else
                 local _, place = A.splitSlot(key)
-                if A.normalizePlace(place) == placeFilter then n = n + 1 end
+                if (A.localPlace and A.localPlace(place) or A.normalizePlace(place)) == placeFilter then n = n + 1 end
             end
         end
     end
@@ -192,7 +274,12 @@ function A.formatSeenWhen(seen, now)
     if type(seen) ~= "table" then return nil end
     local ts = tonumber(seen.ts) or 0
     if ts <= 0 then return nil end
-    now = tonumber(now) or A.clock() or 0
+    now = tonumber(now) or (A.wallClock and A.wallClock()) or 0
+    -- Legacy GetTime stamps cannot be aged against Unix time after /reload.
+    -- When both clocks are still session-sized (same session or the test harness), keep relative age.
+    if A.isSessionStamp and A.isSessionStamp(ts) and not A.isSessionStamp(now) then
+        return "earlier session"
+    end
     local ago = math.max(0, math.floor(now - ts))
     if ago < 60 then return "just now" end
     if ago < 3600 then return math.floor(ago / 60) .. "m ago" end
@@ -356,7 +443,7 @@ function A.entries(placeFilter)
     for owner, bucket in pairs(A.store.reports) do
         if A.store.owners[owner] or A.store.friends[owner] then
             for key, r in pairs(bucket) do
-                if not r.deleted then
+                if type(r) == "table" and not r.deleted then
                     local place = A.normalizePlace(r.place)
                     if not placeFilter or place == placeFilter then
                         rows[#rows + 1] = { key = key, owner = owner, report = r, place = place }

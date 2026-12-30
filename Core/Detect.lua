@@ -126,13 +126,16 @@ function A.detect(unit)
     end
     local matches = A.match(who.key, placeFilter)
     if A.refreshPlateBadge then A.refreshPlateBadge(unit, who, #matches > 0) end
+    -- Sightings are local facts. Record them even when alerts are off for this place.
+    if #matches > 0 and A.recordSighting then
+        A.recordSighting(who.key, A.localPlace and A.localPlace(placeFilter or here) or (placeFilter or here))
+    end
     -- Badge updates even when alerts are off for this place; alerts stay gated.
     if A.alertsAllowedHere and not A.alertsAllowedHere() then return end
     if not A.alertsAllowedHere and not A.store.settings.instances and A.flag(IsInInstance) then return end
     if #matches == 0 then return end
     local now = A.clock()
     if not now then return end
-    if A.recordSighting then A.recordSighting(who.key, placeFilter or here) end
     if A.isIgnored and A.isIgnored(who.key) then return end
     if A.lastAlert[who.key] and now - A.lastAlert[who.key] < A.store.settings.cooldown then return end
     A.lastAlert[who.key] = now

@@ -1,14 +1,12 @@
 local _, A = ...
 local unpack = unpack or table.unpack
 
--- Instrument look: dusk grounds layered by tone, one ember accent for action/position,
--- cream text ladder that holds contrast, 1px hairlines, square corners.
--- Deliberate over loud. No parchment glow.
--- Shell size: room for a readable list and a detail card without stacking fights.
-local W, H, ROWS, ROW_H = 760, 520, 80, 30
+-- Intelligence shell: dusk grounds, restrained gold, cream type, 1px hairlines.
+-- Larger surface so the ledger, profile, and circle can sit without stacking fights.
+local W, H, ROWS, ROW_H = 880, 600, 80, 32
 -- Content panels sit under the tab rail.
-local CONTENT_Y, CONTENT_H = 96, 368
-local LIST_W, EDITOR_W = 372, 348
+local CONTENT_Y, CONTENT_H = 108, 430
+local LIST_W, EDITOR_W = 430, 406
 -- Accent: action, selection, focus. One accent rule.
 local GOLD = { .90, .73, .40 }
 -- Text ladder (cool cream tinted toward the ground).
@@ -22,15 +20,18 @@ local FRAME_MUTED = { .70, .74, .84 }
 local ALERT = { .96, .45, .45 }
 local FIELD_HINT = { .58, .62, .74 }
 -- Layered dusk: window wash → panel → raised control → selected.
-local DUSK = { .09, .11, .16, .96 }
-local PAGE_VEIL = { .12, .14, .20, .98 }
-local FIELD = { .05, .06, .10, .72 }
+local DUSK = { .07, .08, .12, .97 }
+local PAGE_VEIL = { .11, .12, .18, .98 }
+local FIELD = { .04, .05, .08, .78 }
 local STONE = DUSK
-local ROW = { .16, .18, .26, .55 }
-local ROW_ON = { .22, .24, .34, .82 }
+local ROW = { .15, .17, .24, .62 }
+local ROW_ON = { .24, .22, .16, .88 }
 local BURGUNDY = { .72, .28, .28 }
 local EDGE = { 1, 1, 1, .10 }
 local EDGE_STRONG = { 1, 1, 1, .16 }
+local LOGGED = { .62, .78, .92 }
+local OPINION = { .90, .73, .40 }
+local GUESSED = { .78, .70, .52 }
 local CLASS_TEX = "Interface\\TargetingFrame\\UI-Classes-Circles"
 local RACE_TEX = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Races"
 -- Forever Vanilla classes only — no Death Knight (same honesty as race icons).
@@ -287,6 +288,9 @@ A.UI = {
     BURGUNDY = BURGUNDY,
     EDGE = EDGE,
     EDGE_STRONG = EDGE_STRONG,
+    LOGGED = LOGGED,
+    OPINION = OPINION,
+    GUESSED = GUESSED,
     STANCES = STANCES,
     BUTTON_FACE = BUTTON_FACE,
     BUTTON_INK = BUTTON_INK,
