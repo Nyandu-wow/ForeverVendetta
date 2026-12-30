@@ -15,7 +15,7 @@ local function help()
     A.print("/fv trust Friend Fullname  |  /fv untrust Friend Fullname  |  /fv sync")
     A.print("/fv sound on/off  |  /fv sound raid  |  /fv banner on/off")
     A.print("/fv world on/off  |  /fv battlegrounds on/off  |  /fv arenas on/off")
-    A.print("/fv cooldown 60  |  /fv test  |  /fv status  |  /fv probe")
+    A.print("/fv cooldown 60  |  /fv theme dusk  |  /fv test  |  /fv status  |  /fv probe")
 end
 
 -- S1 GUI capability probe: Present / Missing on this Forever client (no redesign yet).
@@ -162,6 +162,16 @@ local function command(text)
     elseif cmd == "banner" or cmd == "world" or cmd == "battlegrounds" then
         if rest ~= "on" and rest ~= "off" then help(); return end
         A.store.settings[cmd] = rest == "on"; A.changed(); A.print(cmd .. ": " .. rest)
+    elseif cmd == "theme" then
+        if rest == "" then
+            local names = {}
+            for _, theme in ipairs(A.THEMES or {}) do names[#names + 1] = theme.id end
+            A.print("Theme: " .. ((A.themeId and A.themeId()) or "dusk") .. ". Names: " .. table.concat(names, ", "))
+            return
+        end
+        if not A.setTheme then A.print("Themes are not ready."); return end
+        local ok, label = A.setTheme(rest:lower())
+        A.print(ok and ("Theme: " .. (label or rest)) or "Unknown theme.")
     elseif cmd == "cooldown" then
         local n = tonumber(rest)
         if not n or n < 10 or n > 600 then A.print("Choose 10 to 600 seconds."); return end

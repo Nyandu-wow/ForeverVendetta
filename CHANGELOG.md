@@ -1,5 +1,9 @@
 # Forever Vendetta
 
+## 0.2.1
+
+- Window themes: Dusk, Parchment, Alliance, Horde, Night, and Ember. Pick one on Alerts or `/fv theme`. The choice is saved locally and does not change reports or sync.
+
 ## 0.2.0
 
 - Intelligence shell: 880×600 window, Overview control-room, longer names, status strip, and Logged / Opinion / Guessed labels on the enemy profile.

@@ -127,6 +127,23 @@ function A.buildAlertsUI(ctx)
         end)
         ui.checks[spec[1]] = c
     end
+    UI.text(right, "Window theme", 12, 300, ew - 28, "GameFontNormal", UI.HEAD)
+    UI.text(right, "Changes the ledger look. Reports and settings stay.", 12, 318, ew - 28, "GameFontHighlightSmall", UI.INK_MUTED)
+    ui.themeButtons = {}
+    for i, theme in ipairs(A.THEMES or {}) do
+        local col = (i - 1) % 3
+        local row = math.floor((i - 1) / 3)
+        local b = UI.button(right, theme.label, 12 + col * 110, 338 + row * 26, 104, function()
+            if A.setTheme then A.setTheme(theme.id) end
+            ctx.feedback("Theme: " .. theme.label)
+        end)
+        b.caption = theme.label
+        b.themeId = theme.id
+        b.mark = UI.rect(b, 6, 20, 92, 2, UI.GOLD, "OVERLAY")
+        b.mark:Hide()
+        UI.tip(b, theme.label, theme.hint)
+        ui.themeButtons[theme.id] = b
+    end
     UI.button(right, "Preview alert", 12, ch - 48, ew - 36, function()
         A.testAlert()
         ctx.feedback("Test alert played using your current settings.")

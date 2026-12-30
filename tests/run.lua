@@ -194,7 +194,7 @@ local function boot(name, saved, setup)
     for _, file in ipairs({
         "Core/Util.lua", "Core/Identity.lua", "Core/Store.lua", "Core/Social.lua", "Core/Scores.lua", "Core/Detect.lua",
         "Core/Tips.lua", "Core/Plates.lua", "Comms.lua",
-        "UI/Widgets.lua", "UI/Banner.lua", "UI/Friends.lua", "UI/Alerts.lua", "UI/Overview.lua", "UI/Window.lua", "UI/Minimap.lua", "UI/Options.lua",
+        "UI/Widgets.lua", "UI/Themes.lua", "UI/Banner.lua", "UI/Friends.lua", "UI/Alerts.lua", "UI/Overview.lua", "UI/Window.lua", "UI/Minimap.lua", "UI/Options.lua",
         "ForeverVendetta.lua",
     }) do
         local chunk
@@ -1895,6 +1895,24 @@ test("Overview tab opens and keeps World as the default ledger", function()
     findWidget(x, "FontString", "Overview")
     click(x, "World")
     findWidget(x, "FontString", "World PvP")
+end)
+
+test("Themes switch the ledger palette and persist", function()
+    local x = boot("Alice River")
+    eq(x.a.themeId(), "dusk")
+    local duskGold = x.a.UI.GOLD[1]
+    x.a.toggle()
+    click(x, "Alerts")
+    click(x, "Parchment", function(w) return w.themeId == "parchment" end)
+    eq(x.a.store.settings.theme, "parchment")
+    eq(x.a.themeId(), "parchment")
+    check(x.a.UI.GOLD[1] ~= duskGold or x.a.UI.DUSK[1] ~= 0.07)
+    x.env.SlashCmdList.FOREVERVENDETTA("theme horde")
+    eq(x.a.store.settings.theme, "horde")
+    local y = boot("Alice River", x.env.ForeverVendettaDB)
+    eq(y.a.themeId(), "horde")
+    y.env.SlashCmdList.FOREVERVENDETTA("theme nope")
+    eq(y.a.themeId(), "horde")
 end)
 
 test("Corrupt report rows are skipped instead of crashing the ledger", function()

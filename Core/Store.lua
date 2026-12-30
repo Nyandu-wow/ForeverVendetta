@@ -171,8 +171,10 @@ function A.init()
     if s.targetButton == nil then s.targetButton = true end
     if s.partyAnnounce == nil then s.partyAnnounce = false end
     if s.nameplateBadge == nil then s.nameplateBadge = true end
+    if not A.plain(s.theme, "string") or s.theme == "" then s.theme = "dusk" end
     s.minimapAngle = tonumber(s.minimapAngle) or 220
     s.cooldown = tonumber(s.cooldown) or 60
+    if A.applyTheme then A.applyTheme(s.theme) end
     A.lastAlert = {}
     A.pendingKiller = nil
     A.invalidateMatchIndex()

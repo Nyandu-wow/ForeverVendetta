@@ -3,7 +3,7 @@
 ## Title: Forever Vendetta
 ## Notes: Friends-only PvP intelligence. Reports, trust, and visible-unit warnings. No Internet. /fv
 ## Author: Nyandu
-## Version: 0.2.0
+## Version: 0.2.1
 ## X-License: All Rights Reserved
 ## X-Website: https://github.com/Nyandu-wow/ForeverVendetta
 ## IconTexture: Interface\Icons\Ability_DualWield
@@ -23,6 +23,7 @@ Core\Tips.lua
 Core\Plates.lua
 Comms.lua
 UI\Widgets.lua
+UI\Themes.lua
 UI\Banner.lua
 UI\Friends.lua
 UI\Alerts.lua

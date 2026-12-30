@@ -669,6 +669,13 @@ function A.refresh()
             UI.paintChip(b, id == current)
         end
     end
+    if ctx.ui.themeButtons then
+        local current = A.themeId and A.themeId() or "dusk"
+        for id, b in pairs(ctx.ui.themeButtons) do
+            b:SetText(b.caption)
+            UI.paintChip(b, id == current)
+        end
+    end
     ctx.ui.cooldownLabel:SetText(A.store.settings.cooldown .. " seconds")
     if ctx.ui.cooldown:GetValue() ~= A.store.settings.cooldown then ctx.ui.cooldown:SetValue(A.store.settings.cooldown) end
     local placeNow = A.pvpPlaceLabel and A.pvpPlaceLabel(A.pvpPlace and A.pvpPlace() or "world") or "World"
@@ -1085,6 +1092,9 @@ local function wireClose(close)
 end
 
 ctx.build = function()
+    if A.applyTheme and A.store and A.store.settings then
+        A.applyTheme(A.store.settings.theme)
+    end
     ctx.panel = CreateFrame("Frame", "ForeverVendettaWindow", UIParent, "BasicFrameTemplateWithInset")
     ctx.panel:SetSize(UI.W, UI.H)
     local pos = A.store and A.store.settings and A.store.settings.windowPos
@@ -1154,6 +1164,7 @@ ctx.build = function()
     local wash = host:CreateTexture(nil, "BACKGROUND")
     wash:SetAllPoints()
     wash:SetColorTexture(unpack(UI.DUSK or { .09, .11, .16, .96 }))
+    ctx.ui.wash = wash
 
     ctx.ui.heading = UI.text(ctx.panel, "Vendetta", 20, 32, 220, "GameFontNormal", UI.GOLD)
     ctx.ui.summary = UI.text(ctx.panel, "", 20, 52, 380, "GameFontHighlightSmall", UI.FRAME_MUTED)

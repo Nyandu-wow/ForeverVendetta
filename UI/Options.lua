@@ -65,6 +65,8 @@ function A.buildOptions()
 
     label(panel, "Slash commands", 16, 168, 300, "GameFontNormal", GOLD)
     label(panel, "/fv opens the blacklist. /fv friends sets up sharing. /fv help lists the rest.", 16, 190, 520, "GameFontHighlightSmall", MUTED)
+    label(panel, "Window theme", 16, 222, 300, "GameFontNormal", GOLD)
+    label(panel, "Pick a theme on the Alerts tab, or /fv theme dusk. Choices: dusk, parchment, alliance, horde, night, ember.", 16, 244, 520, "GameFontHighlightSmall", MUTED)
 
     panel:SetScript("OnShow", refresh)
 

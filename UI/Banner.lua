@@ -13,6 +13,7 @@ local function paintPlate(frame, w, h)
     local ground = frame:CreateTexture(nil, "BACKGROUND")
     ground:SetAllPoints()
     ground:SetColorTexture(unpack(UI.PAGE_VEIL or { .12, .14, .20, .98 }))
+    if UI.track then UI.track(ground, "tex", "PAGE_VEIL") end
     local edge = UI.EDGE or { 1, 1, 1, .10 }
     UI.rect(frame, 0, 0, w, 1, edge, "ARTWORK")
     UI.rect(frame, 0, h - 1, w, 1, edge, "ARTWORK")

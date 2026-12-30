@@ -106,6 +106,34 @@ local function hexColor(color)
         math.floor((color[3] or 1) * 255 + .5))
 end
 
+A._themeBits = A._themeBits or {}
+
+local function tokenOf(color)
+    if color == GOLD or color == HEAD then return "GOLD" end
+    if color == INK or color == WHITE then return "INK" end
+    if color == INK_MUTED or color == MUTED or color == FRAME_MUTED then return "INK_MUTED" end
+    if color == PAGE_VEIL then return "PAGE_VEIL" end
+    if color == DUSK or color == STONE then return "DUSK" end
+    if color == FIELD then return "FIELD" end
+    if color == ROW then return "ROW" end
+    if color == ROW_ON then return "ROW_ON" end
+    if color == EDGE then return "EDGE" end
+    if color == EDGE_STRONG then return "EDGE_STRONG" end
+    if color == ALERT then return "ALERT" end
+    if color == GOOD then return "GOOD" end
+    if color == FIELD_HINT then return "FIELD_HINT" end
+    if color == LOGGED then return "LOGGED" end
+    if color == OPINION then return "OPINION" end
+    if color == GUESSED then return "GUESSED" end
+    return nil
+end
+
+local function track(obj, kind, token)
+    if not obj or not token then return obj end
+    A._themeBits[#A._themeBits + 1] = { obj = obj, kind = kind, token = token }
+    return obj
+end
+
 local function text(parent, value, x, y, width, font, color)
     local f = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
     f:SetPoint("TOPLEFT", x, -y)
@@ -114,7 +142,7 @@ local function text(parent, value, x, y, width, font, color)
     f:SetJustifyV("TOP")
     f:SetTextColor(unpack(color or INK))
     f:SetText(value)
-    return f
+    return track(f, "text", tokenOf(color or INK))
 end
 
 local function rect(parent, x, y, w, h, color, layer)
@@ -122,7 +150,7 @@ local function rect(parent, x, y, w, h, color, layer)
     t:SetPoint("TOPLEFT", x, -y)
     t:SetSize(w, h)
     t:SetColorTexture(unpack(color))
-    return t
+    return track(t, "tex", tokenOf(color))
 end
 
 local function box(parent, x, y, w, h)
@@ -144,6 +172,7 @@ local function panel(parent, x, y, w, h)
     local ground = f:CreateTexture(nil, "BACKGROUND")
     ground:SetAllPoints()
     ground:SetColorTexture(unpack(PAGE_VEIL))
+    track(ground, "tex", "PAGE_VEIL")
     f.parchment = ground
     rect(f, 0, 0, w, 1, EDGE, "ARTWORK")
     rect(f, 0, h - 1, w, 1, EDGE, "ARTWORK")
@@ -161,6 +190,7 @@ local function button(parent, value, x, y, w, callback, role)
     b.bg = b:CreateTexture(nil, "BACKGROUND")
     b.bg:SetAllPoints()
     b.bg:SetColorTexture(unpack(BUTTON_FACE[role]))
+    track(b, "button", role)
     b.edgeTop = b:CreateTexture(nil, "BORDER")
     b.edgeTop:SetPoint("TOPLEFT", 0, 0)
     b.edgeTop:SetPoint("TOPRIGHT", 0, 0)
@@ -308,4 +338,5 @@ A.UI = {
     shorten = shorten,
     placeholder = placeholder,
     fit = fit,
+    track = track,
 }
