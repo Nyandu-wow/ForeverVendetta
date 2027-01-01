@@ -55,8 +55,9 @@ end
 local function tooltip(btn)
     if not GameTooltip then return end
     GameTooltip:SetOwner(btn, "ANCHOR_LEFT")
-    GameTooltip:SetText("Forever Vendetta", .82, .68, .38)
-    GameTooltip:AddLine("Left-click: open the blacklist", .9, .87, .8, true)
+    local gold = A.UI and A.UI.GOLD or { .94, .46, .32 }
+    GameTooltip:SetText("Forever Vendetta", gold[1], gold[2], gold[3])
+    GameTooltip:AddLine("Left-click: open the console", .9, .87, .8, true)
     GameTooltip:AddLine("Right-click: trusted friends", .9, .87, .8, true)
     GameTooltip:AddLine("Drag to move around the minimap", .62, .58, .5, true)
     GameTooltip:Show()
@@ -154,8 +155,9 @@ end
 function ForeverVendetta_OnAddonCompartmentEnter(_, menuButton)
     if not GameTooltip or not menuButton then return end
     GameTooltip:SetOwner(menuButton, "ANCHOR_LEFT")
-    GameTooltip:SetText("Forever Vendetta", .82, .68, .38)
-    GameTooltip:AddLine("Open the friends-only enemy blacklist.", .9, .87, .8, true)
+    local gold = A.UI and A.UI.GOLD or { .94, .46, .32 }
+    GameTooltip:SetText("Forever Vendetta", gold[1], gold[2], gold[3])
+    GameTooltip:AddLine("Open the friends-only enemy console.", .9, .87, .8, true)
     GameTooltip:Show()
 end
 

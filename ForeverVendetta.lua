@@ -7,7 +7,7 @@ function A.testAlert()
 end
 
 local function help()
-    A.print("/fv opens the window. Overview, World, Battlegrounds, Friends, and Alerts are the tabs.")
+    A.print("/fv opens the console. Overview, World, Battlegrounds, Friends, and Alerts are on the left rail.")
     A.print("Minimap button: left-click opens, right-click friends. /fv minimap on/off")
     A.print("/fv options opens the AddOns options page.")
     A.print("/fv add Full Name; reason  |  /fv target reason  |  /fv remove Full Name")
@@ -34,6 +34,9 @@ function A.probeUi()
     tryTemplate("WowScrollBox")
     tryTemplate("BasicFrameTemplateWithInset")
     tryTemplate("UIPanelScrollFrameTemplate")
+    tryTemplate("UICheckButtonTemplate")
+    tryTemplate("OptionsSliderTemplate")
+    tryTemplate("UIPanelButtonTemplate")
     do
         local parent = UIParent or CreateFrame("Frame")
         local tex = parent.CreateTexture and parent:CreateTexture(nil, "ARTWORK")
@@ -61,7 +64,7 @@ end
 local function ensureReady()
     if A.ready then return true end
     if A.init and A.init() then
-        A.print("Ready. /fv opens your blacklist; /fv friends sets up sharing.")
+        A.print("Ready. /fv opens your ledger; /fv friends sets up sharing.")
         if A.buildMinimap then A.buildMinimap() end
         if A.buildOptions then A.buildOptions() end
         if A.hookTooltips then A.hookTooltips() end
@@ -187,10 +190,10 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if ... ~= addonName then return end
         if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
             local ok, result = pcall(C_ChatInfo.RegisterAddonMessagePrefix, A.PREFIX)
-            if not ok or result == false then A.print("Addon messaging unavailable; local blacklist still works.") end
+            if not ok or result == false then A.print("Addon messaging unavailable; local ledger still works.") end
         end
     elseif event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
-        if not A.ready and A.init() then A.print("Ready. /fv opens your blacklist; /fv friends sets up sharing.") end
+        if not A.ready and A.init() then A.print("Ready. /fv opens your ledger; /fv friends sets up sharing.") end
         if A.ready then
             if A.buildMinimap then A.buildMinimap() end
             if A.buildOptions then A.buildOptions() end

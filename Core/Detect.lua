@@ -97,6 +97,7 @@ function A.alert(name, matches, test, face, place)
     if gold > 0 and A.formatGold then detail = detail .. " · " .. A.formatGold(gold) end
     if #matches > 1 then detail = detail .. " + " .. (#matches - 1) .. " more" end
     A.print(title)
+    A.lastAlertInfo = { name = name, title = title, test = test == true, place = where }
     if A.store.settings.sound then A.playSound() end
     if A.store.settings.banner and A.showBanner then
         A.showBanner(title, detail, test, mode, face, not test and name or nil)

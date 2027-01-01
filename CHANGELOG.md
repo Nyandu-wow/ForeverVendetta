@@ -1,5 +1,58 @@
 # Forever Vendetta
 
+## 0.4.6
+
+- Field Dossier console: left rail, stone grounds, bronze hairlines, and cream type. World remains the default `/fv` tab.
+- Enemy ledger adds sort, compact rows, and list Delete. Stance chips stay readable and clear of Delete.
+- Profile reads reports first. Honesty stays Logged / Opinion / Guessed. Class colour paints a name only after a visible sighting this session.
+- Window code is split into state, ledger, editor, friends, alerts, and shell.
+- Reports, trust, whispers, and SavedVariables stay compatible.
+
+## 0.4.5
+
+- Friends and Alerts now refresh in their own files. The window shell only paints headings, nav, and the footer.
+- Ledger search and filters live with the list grouping. Unused parchment paint is gone. Reports, trust, whispers, and SavedVariables stay compatible.
+
+## 0.4.4
+
+- Window code is split into shared state, ledger, editor, and shell. Reports, trust, whispers, and SavedVariables stay compatible.
+- Dead list-page leftovers no longer reset a hidden page counter. Friends-list picker rows keep the same 28px height after refresh.
+
+## 0.4.3
+
+- Buttons have more space between them on the ledger, profile, Alerts, Overview, banner, and warning plate.
+- Reports, trust, whispers, and SavedVariables stay compatible.
+
+## 0.4.2
+
+- Last-seen stamps skip a SavedVariables rewrite when the same listed enemy stays visible in the same zone for under 15 seconds.
+- Opening Friends or Alerts no longer walks every nameplate just to refresh the window.
+- Reports, trust, whispers, and SavedVariables stay compatible.
+
+## 0.4.1
+
+- Field Dossier polish: enemy names take Warcraft class colour after a visible sighting this session. Ledger rows indent only when class or race icons are present.
+- Enemy profile honesty is three coloured lines: Logged, Opinion, Guessed. Mixed-stance copy stays on the Opinion line.
+- Search placeholder teaches the ledger language. Hover lifts a row. Compact Delete stays inside the shorter row.
+- Leftover “blacklist” copy is now enemy ledger language. Reports, trust, whispers, and SavedVariables stay compatible.
+
+## 0.4.0
+
+- Field Dossier identity: stone grounds, bronze hairlines, cream type, and stance colors that stay Avenge / Avoid / Watch. Reports, trust, whispers, and SavedVariables stay compatible.
+- Enemy ledger adds sort (last seen, name, stance), compact rows, and column labels. Overview lists mixed-stance enemies and the last warning this session.
+- Default Dusk theme is the Field palette. Other themes keep their grounds. New settings `ledgerSort` and `ledgerCompact` default safely on old installs.
+- Overview mixed reports stay per World or Battlegrounds list. Empty World copy allows a private list. List D/K is labelled guessed.
+
+## 0.3.1
+
+- Each World and Battlegrounds row has **Delete** for reports you wrote. Click twice to confirm. Friends' reports stay.
+
+## 0.3.0
+
+- New console shell: custom window chrome, left rail navigation, and a wider 960×620 stage. Reports, friends, settings, and whispers are unchanged.
+- Enemy rows are dossiers (name, stance chip, last seen). The profile card reads reports first, then edits.
+- Warning banner is a cinematic plate. Detection, privacy, and SavedVariables stay the same.
+
 ## 0.2.1
 
 - Window themes: Dusk, Parchment, Alliance, Horde, Night, and Ember. Pick one on Alerts or `/fv theme`. The choice is saved locally and does not change reports or sync.

@@ -172,6 +172,8 @@ function A.init()
     if s.partyAnnounce == nil then s.partyAnnounce = false end
     if s.nameplateBadge == nil then s.nameplateBadge = true end
     if not A.plain(s.theme, "string") or s.theme == "" then s.theme = "dusk" end
+    if s.ledgerSort ~= "name" and s.ledgerSort ~= "stance" then s.ledgerSort = "seen" end
+    if s.ledgerCompact == nil then s.ledgerCompact = false end
     s.minimapAngle = tonumber(s.minimapAngle) or 220
     s.cooldown = tonumber(s.cooldown) or 60
     if A.applyTheme then A.applyTheme(s.theme) end
@@ -244,7 +246,18 @@ function A.recordSighting(enemyKey, place)
     A.store.sightings = A.store.sightings or {}
     local zone = A.call(GetZoneText) or A.call(GetRealZoneText) or ""
     if not A.plain(zone, "string") then zone = "" end
-    A.store.sightings[A.slotKey(enemyKey, place)] = { ts = A.wallClock() or 0, zone = zone }
+    local slot = A.slotKey(enemyKey, place)
+    local now = A.wallClock() or 0
+    local prev = A.store.sightings[slot]
+    -- Keep last-seen honest without rewriting SavedVariables on every 1 Hz detect tick.
+    if type(prev) == "table" then
+        local prevTs = tonumber(prev.ts) or 0
+        local prevZone = A.plain(prev.zone, "string") and prev.zone or ""
+        if prevZone == zone and prevTs > 0 and now >= prevTs and (now - prevTs) < 15 then
+            return
+        end
+    end
+    A.store.sightings[slot] = { ts = now, zone = zone }
 end
 
 function A.sightingFor(enemyKey, place)

@@ -81,7 +81,7 @@ function A.print(msg)
 end
 
 -- Keep in sync with ## Version in ForeverVendetta.toc (fallback when metadata APIs are missing).
-A.VERSION = "0.2.1"
+A.VERSION = "0.4.6"
 
 function A.addonVersion()
     local name = "ForeverVendetta"

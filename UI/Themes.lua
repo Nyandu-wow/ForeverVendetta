@@ -2,34 +2,35 @@ local _, A = ...
 local unpack = unpack or table.unpack
 local UI = A.UI
 
--- Original Vendetta palettes. Stance colors stay fixed so Avenge / Avoid / Watch
--- keep the same meaning on every theme.
+-- Original Vendetta palettes for the Field Dossier shell.
+-- Stance colors stay fixed so Avenge / Avoid / Watch keep the same meaning.
 A.THEMES = {
     {
         id = "dusk",
         label = "Dusk",
-        hint = "Default night instrument: cool dusk grounds and gold accent.",
-        GOLD = { .90, .73, .40 },
-        INK = { .94, .95, .98 },
-        INK_MUTED = { .76, .79, .88 },
-        WHITE = { .96, .96, .98 },
-        FRAME_MUTED = { .70, .74, .84 },
-        FIELD_HINT = { .58, .62, .74 },
-        DUSK = { .07, .08, .12, .97 },
-        PAGE_VEIL = { .11, .12, .18, .98 },
-        FIELD = { .04, .05, .08, .78 },
-        ROW = { .15, .17, .24, .62 },
-        ROW_ON = { .24, .22, .16, .88 },
-        EDGE = { 1, 1, 1, .10 },
-        EDGE_STRONG = { 1, 1, 1, .16 },
+        hint = "Default Field Dossier: stone grounds and a bronze accent.",
+        GOLD = { .78, .64, .38 },
+        INK = { .94, .91, .84 },
+        INK_MUTED = { .70, .66, .58 },
+        WHITE = { .96, .93, .86 },
+        FRAME_MUTED = { .66, .62, .54 },
+        FIELD_HINT = { .52, .48, .42 },
+        DUSK = { .055, .050, .044, .98 },
+        PAGE_VEIL = { .102, .094, .082, .98 },
+        RAIL = { .038, .034, .030, .99 },
+        FIELD = { .028, .025, .022, .88 },
+        ROW = { .145, .132, .112, .78 },
+        ROW_ON = { .22, .184, .120, .94 },
+        EDGE = { .78, .64, .38, .16 },
+        EDGE_STRONG = { .78, .64, .38, .30 },
         BUTTON_FACE = {
-            quiet = { .14, .16, .24, 1 },
-            primary = { .52, .36, .14, 1 },
-            danger = { .48, .18, .18, 1 },
+            quiet = { .13, .12, .10, 1 },
+            primary = { .42, .32, .16, 1 },
+            danger = { .46, .16, .14, 1 },
         },
         BUTTON_INK = {
-            quiet = { .94, .95, .98 },
-            primary = { .96, .96, .98 },
+            quiet = { .94, .91, .84 },
+            primary = { .96, .93, .86 },
             danger = { 1, .88, .86 },
         },
     },
@@ -45,6 +46,7 @@ A.THEMES = {
         FIELD_HINT = { .62, .56, .46 },
         DUSK = { .12, .09, .06, .97 },
         PAGE_VEIL = { .18, .13, .09, .98 },
+        RAIL = { .10, .07, .05, .99 },
         FIELD = { .08, .06, .04, .82 },
         ROW = { .24, .18, .12, .70 },
         ROW_ON = { .34, .26, .14, .90 },
@@ -73,6 +75,7 @@ A.THEMES = {
         FIELD_HINT = { .52, .60, .74 },
         DUSK = { .05, .08, .16, .97 },
         PAGE_VEIL = { .08, .12, .22, .98 },
+        RAIL = { .04, .06, .12, .99 },
         FIELD = { .03, .05, .10, .82 },
         ROW = { .10, .16, .28, .70 },
         ROW_ON = { .16, .24, .38, .90 },
@@ -101,6 +104,7 @@ A.THEMES = {
         FIELD_HINT = { .66, .52, .48 },
         DUSK = { .12, .05, .05, .97 },
         PAGE_VEIL = { .18, .08, .08, .98 },
+        RAIL = { .09, .03, .03, .99 },
         FIELD = { .08, .03, .03, .82 },
         ROW = { .26, .10, .10, .70 },
         ROW_ON = { .38, .16, .12, .90 },
@@ -129,6 +133,7 @@ A.THEMES = {
         FIELD_HINT = { .50, .54, .62 },
         DUSK = { .03, .03, .04, .98 },
         PAGE_VEIL = { .06, .06, .08, .98 },
+        RAIL = { .02, .02, .03, .99 },
         FIELD = { .02, .02, .03, .86 },
         ROW = { .10, .10, .13, .72 },
         ROW_ON = { .18, .18, .22, .92 },
@@ -157,6 +162,7 @@ A.THEMES = {
         FIELD_HINT = { .62, .54, .46 },
         DUSK = { .08, .06, .05, .97 },
         PAGE_VEIL = { .13, .09, .07, .98 },
+        RAIL = { .06, .04, .03, .99 },
         FIELD = { .05, .03, .02, .84 },
         ROW = { .20, .13, .10, .70 },
         ROW_ON = { .32, .18, .10, .90 },
@@ -207,6 +213,7 @@ function A.applyTheme(id)
     copyColor(UI.DUSK, theme.DUSK)
     copyColor(UI.STONE, theme.DUSK)
     copyColor(UI.PAGE_VEIL, theme.PAGE_VEIL)
+    if UI.RAIL and theme.RAIL then copyColor(UI.RAIL, theme.RAIL) end
     copyColor(UI.FIELD, theme.FIELD)
     copyColor(UI.ROW, theme.ROW)
     copyColor(UI.ROW_ON, theme.ROW_ON)
@@ -264,11 +271,17 @@ function A.paintTheme()
         if win.ui.wash and win.ui.wash.SetColorTexture then
             win.ui.wash:SetColorTexture(unpack(UI.DUSK))
         end
+        if win.ui.rail and win.ui.rail.SetColorTexture then
+            win.ui.rail:SetColorTexture(unpack(UI.RAIL or UI.DUSK))
+        end
         if win.ui.heading and win.ui.heading.SetTextColor then
             win.ui.heading:SetTextColor(unpack(UI.GOLD))
         end
         if win.ui.summary and win.ui.summary.SetTextColor then
             win.ui.summary:SetTextColor(unpack(UI.FRAME_MUTED))
+        end
+        if win.ui.wordmark and win.ui.wordmark.SetTextColor then
+            win.ui.wordmark:SetTextColor(unpack(UI.GOLD))
         end
     end
     if A.refresh then A.refresh() end

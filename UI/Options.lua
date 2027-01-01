@@ -1,17 +1,19 @@
 local _, A = ...
 local unpack = unpack or table.unpack
 
-local GOLD = { .82, .68, .38 }
-local INK = { .90, .87, .80 }
-local MUTED = { .62, .58, .50 }
 local panel, category, minimapCheck
+
+local function colors()
+    local UI = A.UI or {}
+    return UI.GOLD or { .94, .46, .32 }, UI.INK or { .96, .93, .90 }, UI.INK_MUTED or { .74, .68, .64 }
+end
 
 local function label(parent, value, x, y, width, font, color)
     local f = parent:CreateFontString(nil, "ARTWORK", font or "GameFontHighlight")
     f:SetPoint("TOPLEFT", x, -y)
     f:SetWidth(width)
     f:SetJustifyH("LEFT")
-    f:SetTextColor(unpack(color or INK))
+    f:SetTextColor(unpack(color or { .96, .93, .90 }))
     f:SetText(value)
     return f
 end
@@ -21,6 +23,13 @@ local function refresh()
     if minimapCheck then
         minimapCheck:SetChecked(A.store.settings.minimapButton ~= false)
     end
+    local gold, ink, muted = colors()
+    if panel.title then panel.title:SetTextColor(unpack(gold)) end
+    if panel.blurb then panel.blurb:SetTextColor(unpack(muted)) end
+    if panel.commands then panel.commands:SetTextColor(unpack(gold)) end
+    if panel.themeTitle then panel.themeTitle:SetTextColor(unpack(gold)) end
+    if panel.themeBody then panel.themeBody:SetTextColor(unpack(muted)) end
+    if panel.checkLabel then panel.checkLabel:SetTextColor(unpack(ink)) end
 end
 
 function A.refreshOptions()
@@ -36,12 +45,13 @@ function A.buildOptions()
         return
     end
 
+    local gold, ink, muted = colors()
     panel = CreateFrame("Frame", "ForeverVendettaOptions")
     panel:Hide()
     panel.name = "Forever Vendetta"
 
-    label(panel, "Forever Vendetta", 16, 16, 400, "GameFontNormalLarge", GOLD)
-    label(panel, "Friends-only enemy notes with visible-unit warnings. No Internet.", 16, 42, 520, "GameFontHighlightSmall", MUTED)
+    panel.title = label(panel, "Forever Vendetta", 16, 16, 400, "GameFontNormalLarge", gold)
+    panel.blurb = label(panel, "Friends-only enemy notes with visible-unit warnings. No Internet.", 16, 42, 520, "GameFontHighlightSmall", muted)
 
     local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     open:SetPoint("TOPLEFT", 16, -72)
@@ -54,8 +64,8 @@ function A.buildOptions()
     minimapCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
     minimapCheck:SetPoint("TOPLEFT", 12, -112)
     minimapCheck:SetSize(26, 26)
-    label(minimapCheck, "Show minimap button", 30, 2, 300, "GameFontHighlight", INK)
-    label(minimapCheck, "Left-click opens the window. Right-click opens Friends. Drag to move.", 30, 18, 480, "GameFontHighlightSmall", MUTED)
+    panel.checkLabel = label(minimapCheck, "Show minimap button", 30, 2, 300, "GameFontHighlight", ink)
+    label(minimapCheck, "Left-click opens the window. Right-click opens Friends. Drag to move.", 30, 18, 480, "GameFontHighlightSmall", muted)
     minimapCheck:SetScript("OnClick", function(self)
         if not A.store then return end
         A.store.settings.minimapButton = self:GetChecked() == true
@@ -63,10 +73,10 @@ function A.buildOptions()
         if A.refresh then A.refresh() end
     end)
 
-    label(panel, "Slash commands", 16, 168, 300, "GameFontNormal", GOLD)
-    label(panel, "/fv opens the blacklist. /fv friends sets up sharing. /fv help lists the rest.", 16, 190, 520, "GameFontHighlightSmall", MUTED)
-    label(panel, "Window theme", 16, 222, 300, "GameFontNormal", GOLD)
-    label(panel, "Pick a theme on the Alerts tab, or /fv theme dusk. Choices: dusk, parchment, alliance, horde, night, ember.", 16, 244, 520, "GameFontHighlightSmall", MUTED)
+    panel.commands = label(panel, "Slash commands", 16, 168, 300, "GameFontNormal", gold)
+    label(panel, "/fv opens the dossier. /fv friends sets up sharing. /fv help lists the rest.", 16, 190, 520, "GameFontHighlightSmall", muted)
+    panel.themeTitle = label(panel, "Window theme", 16, 222, 300, "GameFontNormal", gold)
+    panel.themeBody = label(panel, "Pick a theme on the Alerts tab, or /fv theme dusk. Choices: dusk, parchment, alliance, horde, night, ember.", 16, 244, 520, "GameFontHighlightSmall", muted)
 
     panel:SetScript("OnShow", refresh)
 

@@ -1,39 +1,51 @@
 local _, A = ...
 local unpack = unpack or table.unpack
 
--- Intelligence shell: dusk grounds, restrained gold, cream type, 1px hairlines.
--- Larger surface so the ledger, profile, and circle can sit without stacking fights.
-local W, H, ROWS, ROW_H = 880, 600, 80, 32
--- Content panels sit under the tab rail.
-local CONTENT_Y, CONTENT_H = 108, 430
-local LIST_W, EDITOR_W = 430, 406
--- Accent: action, selection, focus. One accent rule.
-local GOLD = { .90, .73, .40 }
--- Text ladder (cool cream tinted toward the ground).
-local WHITE = { .96, .96, .98 }
-local INK = { .94, .95, .98 }
-local INK_MUTED = { .76, .79, .88 }
+-- Field Dossier: custom chrome, left rail, Warcraft stone panels.
+-- Original shell. No stock Blizzard window frame. Colors stay tokenized for themes.
+local W, H, ROWS, ROW_H = 960, 620, 80, 48
+local RAIL_W = 168
+local PAGE_X, PAGE_Y = 168, 58
+local BTN_H = 26
+-- Content panels sit inside the page, under the content header.
+local CONTENT_Y, CONTENT_H = 8, 500
+local LIST_W, EDITOR_W = 404, 360
+-- Accent: action, selection, focus. Field identity is bronze on stone, not ember.
+local GOLD = { .78, .64, .38 }
+local WHITE = { .96, .93, .86 }
+local INK = { .94, .91, .84 }
+local INK_MUTED = { .70, .66, .58 }
 local MUTED = INK_MUTED
 local HEAD = GOLD
-local GOOD = { .42, .85, .60 }
-local FRAME_MUTED = { .70, .74, .84 }
-local ALERT = { .96, .45, .45 }
-local FIELD_HINT = { .58, .62, .74 }
--- Layered dusk: window wash → panel → raised control → selected.
-local DUSK = { .07, .08, .12, .97 }
-local PAGE_VEIL = { .11, .12, .18, .98 }
-local FIELD = { .04, .05, .08, .78 }
+local GOOD = { .52, .78, .58 }
+local FRAME_MUTED = { .66, .62, .54 }
+local ALERT = { .90, .42, .36 }
+local FIELD_HINT = { .52, .48, .42 }
+-- Layered stone: window wash → rail/panel → field → selected.
+local DUSK = { .055, .050, .044, .98 }
+local PAGE_VEIL = { .102, .094, .082, .98 }
+local RAIL = { .038, .034, .030, .99 }
+local FIELD = { .028, .025, .022, .88 }
 local STONE = DUSK
-local ROW = { .15, .17, .24, .62 }
-local ROW_ON = { .24, .22, .16, .88 }
-local BURGUNDY = { .72, .28, .28 }
-local EDGE = { 1, 1, 1, .10 }
-local EDGE_STRONG = { 1, 1, 1, .16 }
-local LOGGED = { .62, .78, .92 }
-local OPINION = { .90, .73, .40 }
-local GUESSED = { .78, .70, .52 }
+local ROW = { .145, .132, .112, .78 }
+local ROW_ON = { .22, .184, .120, .94 }
+local BURGUNDY = { .68, .24, .20 }
+local EDGE = { .78, .64, .38, .16 }
+local EDGE_STRONG = { .78, .64, .38, .30 }
+local LOGGED = { .70, .80, .88 }
+local OPINION = { .78, .64, .38 }
+local GUESSED = { .80, .72, .52 }
 local CLASS_TEX = "Interface\\TargetingFrame\\UI-Classes-Circles"
 local RACE_TEX = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Races"
+-- Learned Warcraft class colours. Only applied after a visible sighting this session.
+local CLASS_INK = {
+    WARRIOR = { .78, .61, .43 }, MAGE = { .41, .80, .94 },
+    ROGUE = { 1, .96, .41 }, DRUID = { 1, .49, .04 },
+    HUNTER = { .67, .83, .45 }, SHAMAN = { 0, .44, .87 },
+    PRIEST = { 1, 1, 1 }, WARLOCK = { .58, .51, .79 },
+    PALADIN = { .96, .55, .73 },
+}
+
 -- Forever Vanilla classes only — no Death Knight (same honesty as race icons).
 local CLASS_COORDS = {
     WARRIOR = { 0, .25, 0, .25 }, MAGE = { .25, .49609375, 0, .25 },
@@ -57,16 +69,15 @@ local RACE_COORDS = {
 }
 
 local STANCES = {
-    { id = "AVENGE", label = "Avenge", color = { .92, .48, .36 }, hint = "You want another fight with this player." },
-    { id = "AVOID", label = "Avoid", color = { .92, .74, .38 }, hint = "Warn your friends to give this player space." },
-    { id = "WATCH", label = "Watch", color = { .58, .76, .88 }, hint = "Keep an eye on this player." },
+    { id = "AVENGE", label = "Avenge", color = { .82, .42, .28 }, hint = "You want another fight with this player." },
+    { id = "AVOID", label = "Avoid", color = { .82, .70, .36 }, hint = "Warn your friends to give this player space." },
+    { id = "WATCH", label = "Watch", color = { .56, .68, .78 }, hint = "Keep an eye on this player." },
 }
 
--- Quiet slate faces; primary wears the accent fill; danger stays coral.
 local BUTTON_FACE = {
-    quiet = { .14, .16, .24, 1 },
-    primary = { .52, .36, .14, 1 },
-    danger = { .48, .18, .18, 1 },
+    quiet = { .13, .12, .10, 1 },
+    primary = { .42, .32, .16, 1 },
+    danger = { .46, .16, .14, 1 },
 }
 local BUTTON_INK = {
     quiet = INK,
@@ -99,6 +110,12 @@ local function paintFace(classTex, raceTex, face)
     end
 end
 
+local function classInk(class, fallback)
+    local c = class and CLASS_INK[class]
+    if c then return c end
+    return fallback or INK
+end
+
 local function hexColor(color)
     return string.format("|cff%02x%02x%02x",
         math.floor((color[1] or 1) * 255 + .5),
@@ -113,6 +130,7 @@ local function tokenOf(color)
     if color == INK or color == WHITE then return "INK" end
     if color == INK_MUTED or color == MUTED or color == FRAME_MUTED then return "INK_MUTED" end
     if color == PAGE_VEIL then return "PAGE_VEIL" end
+    if color == RAIL then return "RAIL" end
     if color == DUSK or color == STONE then return "DUSK" end
     if color == FIELD then return "FIELD" end
     if color == ROW then return "ROW" end
@@ -160,13 +178,7 @@ local function box(parent, x, y, w, h)
     return f
 end
 
--- Kept for callers; dusk panels no longer draw parchment art.
-local function paintParchment(tex)
-    if not tex or not tex.SetColorTexture then return end
-    tex:SetColorTexture(unpack(PAGE_VEIL))
-end
-
--- Raised dusk pad with a 1px hairline. No stock group-box chrome.
+-- Raised pad with a Warcraft hairline and inner bevel. No stock group-box chrome.
 local function panel(parent, x, y, w, h)
     local f = box(parent, x, y, w, h)
     local ground = f:CreateTexture(nil, "BACKGROUND")
@@ -174,18 +186,41 @@ local function panel(parent, x, y, w, h)
     ground:SetColorTexture(unpack(PAGE_VEIL))
     track(ground, "tex", "PAGE_VEIL")
     f.parchment = ground
-    rect(f, 0, 0, w, 1, EDGE, "ARTWORK")
+    rect(f, 0, 0, w, 1, EDGE_STRONG, "ARTWORK")
     rect(f, 0, h - 1, w, 1, EDGE, "ARTWORK")
     rect(f, 0, 0, 1, h, EDGE, "ARTWORK")
     rect(f, w - 1, 0, 1, h, EDGE, "ARTWORK")
+    rect(f, 1, 1, w - 2, 1, EDGE, "ARTWORK")
+    rect(f, 2, 2, w - 4, 1, EDGE, "ARTWORK")
     return f
+end
+
+local function paintConsole(frame, w, h)
+    local wash = frame:CreateTexture(nil, "BACKGROUND")
+    wash:SetAllPoints()
+    wash:SetColorTexture(unpack(DUSK))
+    track(wash, "tex", "DUSK")
+    local rail = frame:CreateTexture(nil, "BORDER")
+    rail:SetPoint("TOPLEFT", 0, 0)
+    rail:SetSize(RAIL_W, h)
+    rail:SetColorTexture(unpack(RAIL))
+    track(rail, "tex", "RAIL")
+    rect(frame, 0, 0, w, 1, EDGE_STRONG, "ARTWORK")
+    rect(frame, 0, h - 1, w, 1, EDGE, "ARTWORK")
+    rect(frame, 0, 0, 1, h, EDGE, "ARTWORK")
+    rect(frame, w - 1, 0, 1, h, EDGE, "ARTWORK")
+    rect(frame, RAIL_W, 0, 1, h, EDGE_STRONG, "ARTWORK")
+    rect(frame, 1, 1, w - 2, 1, EDGE, "ARTWORK")
+    rect(frame, RAIL_W, 56, w - RAIL_W, 1, EDGE, "ARTWORK")
+    local accent = rect(frame, 0, 0, 3, h, GOLD, "ARTWORK")
+    return wash, rail, accent
 end
 
 local function button(parent, value, x, y, w, callback, role)
     role = role or "quiet"
     local b = CreateFrame("Button", nil, parent)
     b:SetPoint("TOPLEFT", x, -y)
-    b:SetSize(w, 22)
+    b:SetSize(w, BTN_H)
     b.role = role
     b.bg = b:CreateTexture(nil, "BACKGROUND")
     b.bg:SetAllPoints()
@@ -210,6 +245,19 @@ local function button(parent, value, x, y, w, callback, role)
     b:SetScript("OnClick", callback)
     b:SetScript("OnEnable", function(self) self:SetAlpha(1) end)
     b:SetScript("OnDisable", function(self) self:SetAlpha(.45) end)
+    b:SetScript("OnEnter", function(self)
+        if self.enabled == false then return end
+        if self.bg and self.bg.SetColorTexture then
+            local face = BUTTON_FACE[self.role or "quiet"]
+            self.bg:SetColorTexture(math.min(1, face[1] + .06), math.min(1, face[2] + .05), math.min(1, face[3] + .04), 1)
+        end
+    end)
+    b:SetScript("OnLeave", function(self)
+        if self.bg and self.bg.SetColorTexture then
+            self.bg:SetColorTexture(unpack(BUTTON_FACE[self.role or "quiet"]))
+        end
+        if GameTooltip then GameTooltip:Hide() end
+    end)
     return b
 end
 
@@ -232,20 +280,24 @@ local function paintChip(b, on, accent)
 end
 
 local function tip(frame, title, body)
+    local previousEnter = frame:GetScript("OnEnter")
+    local previousLeave = frame:GetScript("OnLeave")
     frame:SetScript("OnEnter", function(self)
+        if previousEnter then previousEnter(self) end
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(title, unpack(GOLD))
         GameTooltip:AddLine(body, .9, .9, .9, true)
         GameTooltip:Show()
     end)
-    frame:SetScript("OnLeave", function()
+    frame:SetScript("OnLeave", function(self)
+        if previousLeave then previousLeave(self) end
         if GameTooltip then GameTooltip:Hide() end
     end)
 end
 
 local function edit(parent, x, y, w, max, multi)
-    local h = multi and 48 or 26
+    local h = multi and 56 or 28
     local e = CreateFrame("EditBox", nil, parent)
     e:SetPoint("TOPLEFT", x, -y)
     e:SetSize(w, h)
@@ -272,7 +324,7 @@ local function shorten(value, limit)
 end
 
 local function placeholder(e, value)
-    local hint = text(e, value, 8, 6, 285, "GameFontDisable", FIELD_HINT)
+    local hint = text(e, value, 8, 6, 320, "GameFontDisable", FIELD_HINT)
     local previous = e:GetScript("OnTextChanged")
     e:SetScript("OnTextChanged", function(self, user)
         hint:SetShown(self:GetText() == "")
@@ -295,6 +347,10 @@ A.UI = {
     H = H,
     ROWS = ROWS,
     ROW_H = ROW_H,
+    RAIL_W = RAIL_W,
+    PAGE_X = PAGE_X,
+    PAGE_Y = PAGE_Y,
+    BTN_H = BTN_H,
     CONTENT_Y = CONTENT_Y,
     CONTENT_H = CONTENT_H,
     LIST_W = LIST_W,
@@ -311,6 +367,7 @@ A.UI = {
     FIELD_HINT = FIELD_HINT,
     DUSK = DUSK,
     PAGE_VEIL = PAGE_VEIL,
+    RAIL = RAIL,
     FIELD = FIELD,
     STONE = STONE,
     ROW = ROW,
@@ -324,8 +381,10 @@ A.UI = {
     STANCES = STANCES,
     BUTTON_FACE = BUTTON_FACE,
     BUTTON_INK = BUTTON_INK,
+    CLASS_INK = CLASS_INK,
+    classInk = classInk,
     paintFace = paintFace,
-    paintParchment = paintParchment,
+    paintConsole = paintConsole,
     hexColor = hexColor,
     text = text,
     rect = rect,

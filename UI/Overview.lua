@@ -2,24 +2,25 @@ local _, A = ...
 local unpack = unpack or table.unpack
 local UI = A.UI
 
--- Overview is a control-room, not a second ledger. It answers: who was seen,
+-- Overview is an attention board, not a second ledger. It answers: who was seen,
 -- which reports disagree, who just attacked, and whether sharing is healthy.
 function A.buildOverviewUI(ctx)
     local p = ctx.pages.overview
-    local cy, ch = UI.CONTENT_Y or 108, UI.CONTENT_H or 430
-    local lw, ew = UI.LIST_W or 430, UI.EDITOR_W or 406
+    local cy, ch = UI.CONTENT_Y or 8, UI.CONTENT_H or 500
+    local lw, ew = UI.LIST_W or 404, UI.EDITOR_W or 360
 
-    local left = UI.panel(p, 16, cy, lw, ch)
-    UI.text(left, "Recently seen", 12, 10, lw - 28, "GameFontNormal", UI.HEAD)
-    UI.text(left, "Logged on this character when a listed enemy was visible.", 12, 28, lw - 28, "GameFontHighlightSmall", UI.LOGGED or UI.INK_MUTED)
+    local left = UI.panel(p, 12, cy, lw, ch)
+    UI.text(left, "Recently seen", 14, 12, lw - 28, "GameFontNormal", UI.HEAD)
+    UI.text(left, "Logged on this character when a listed enemy was visible.", 14, 32, lw - 28, "GameFontHighlightSmall", UI.LOGGED or UI.INK_MUTED)
     ctx.ui.overviewSeen = {}
-    for i = 1, 7 do
+    for i = 1, 5 do
         local row = CreateFrame("Button", nil, left)
-        row:SetPoint("TOPLEFT", 10, -50 - (i - 1) * 36)
-        row:SetSize(lw - 24, 34)
-        row.bg = UI.rect(row, 0, 0, lw - 24, 34, UI.ROW)
-        row.name = UI.text(row, "", 8, 3, lw - 140, "GameFontHighlight", UI.INK)
-        row.detail = UI.text(row, "", 8, 17, lw - 40, "GameFontHighlightSmall", UI.INK_MUTED)
+        row:SetPoint("TOPLEFT", 10, -56 - (i - 1) * 40)
+        row:SetSize(lw - 24, 36)
+        row.bg = UI.rect(row, 0, 0, lw - 24, 36, UI.ROW)
+        row.stripe = UI.rect(row, 0, 0, 3, 36, UI.LOGGED or UI.GOLD, "ARTWORK")
+        row.name = UI.text(row, "", 12, 3, lw - 140, "GameFontNormal", UI.INK)
+        row.detail = UI.text(row, "", 12, 18, lw - 40, "GameFontHighlightSmall", UI.INK_MUTED)
         row.name:SetWordWrap(false)
         row.detail:SetWordWrap(false)
         row:SetScript("OnClick", function(self)
@@ -28,22 +29,44 @@ function A.buildOverviewUI(ctx)
         row:Hide()
         ctx.ui.overviewSeen[i] = row
     end
-    ctx.ui.overviewSeenEmpty = UI.text(left, "No sightings yet. Seen fills when a listed enemy is on a nameplate, target, focus, or mouseover.", 12, 56, lw - 36, "GameFontHighlight", UI.INK_MUTED)
+    ctx.ui.overviewSeenEmpty = UI.text(left, "No sightings yet. Seen fills when a listed enemy is on a nameplate, target, focus, or mouseover.", 14, 64, lw - 36, "GameFontHighlight", UI.INK_MUTED)
 
-    local right = UI.panel(p, 16 + lw + 12, cy, ew, ch)
-    UI.text(right, "Needs attention", 12, 10, ew - 28, "GameFontNormal", UI.HEAD)
-    ctx.ui.overviewMixed = UI.text(right, "", 12, 32, ew - 28, "GameFontHighlightSmall", UI.OPINION or UI.GOLD)
-    ctx.ui.overviewAttack = UI.text(right, "", 12, 72, ew - 28, "GameFontHighlightSmall", UI.INK)
-    ctx.ui.overviewSync = UI.text(right, "", 12, 128, ew - 28, "GameFontHighlightSmall", UI.INK_MUTED)
-    ctx.ui.overviewHonesty = UI.text(right, "Logged = seen by this client.\nOpinion = a friend's report.\nGuessed = local D/K from recap, meter, or PARTY_KILL.", 12, 188, ew - 28, "GameFontHighlightSmall", UI.GUESSED or UI.INK_MUTED)
-    UI.button(right, "Open World ledger", 12, 268, 180, function() ctx.switch("world") end, "primary")
-    UI.button(right, "Open Friends", 200, 268, 140, function() ctx.switch("friends") end)
-    UI.button(right, "Sync with friends", 12, 298, 180, function()
+    UI.text(left, "Mixed reports", 14, 268, lw - 28, "GameFontNormal", UI.HEAD)
+    UI.text(left, "Opinion: friends disagree on Avenge, Avoid, or Watch.", 14, 288, lw - 28, "GameFontHighlightSmall", UI.OPINION or UI.GOLD)
+    ctx.ui.overviewMixedRows = {}
+    for i = 1, 4 do
+        local row = CreateFrame("Button", nil, left)
+        row:SetPoint("TOPLEFT", 10, -310 - (i - 1) * 40)
+        row:SetSize(lw - 24, 36)
+        row.bg = UI.rect(row, 0, 0, lw - 24, 36, UI.ROW)
+        row.stripe = UI.rect(row, 0, 0, 3, 36, UI.OPINION or UI.GOLD, "ARTWORK")
+        row.name = UI.text(row, "", 12, 3, lw - 140, "GameFontNormal", UI.INK)
+        row.detail = UI.text(row, "", 12, 18, lw - 40, "GameFontHighlightSmall", UI.INK_MUTED)
+        row.name:SetWordWrap(false)
+        row.detail:SetWordWrap(false)
+        row:SetScript("OnClick", function(self)
+            if self.who then A.openEnemy(self.who, self.place) end
+        end)
+        row:Hide()
+        ctx.ui.overviewMixedRows[i] = row
+    end
+    ctx.ui.overviewMixedEmpty = UI.text(left, "No mixed stances right now.", 14, 318, lw - 36, "GameFontHighlightSmall", UI.INK_MUTED)
+
+    local right = UI.panel(p, 12 + lw + 12, cy, ew, ch)
+    UI.text(right, "Needs attention", 14, 12, ew - 28, "GameFontNormal", UI.HEAD)
+    ctx.ui.overviewMixed = UI.text(right, "", 14, 38, ew - 28, "GameFontHighlightSmall", UI.OPINION or UI.GOLD)
+    ctx.ui.overviewAttack = UI.text(right, "", 14, 86, ew - 28, "GameFontHighlightSmall", UI.INK)
+    ctx.ui.overviewAlert = UI.text(right, "", 14, 128, ew - 28, "GameFontHighlightSmall", UI.INK_MUTED)
+    ctx.ui.overviewSync = UI.text(right, "", 14, 170, ew - 28, "GameFontHighlightSmall", UI.INK_MUTED)
+    ctx.ui.overviewHonesty = UI.text(right, "Logged = seen by this client.\nOpinion = a friend's report.\nGuessed = local D/K from recap, meter, or PARTY_KILL.", 14, 230, ew - 28, "GameFontHighlightSmall", UI.GUESSED or UI.INK_MUTED)
+    UI.button(right, "Open World ledger", 14, 310, 176, function() ctx.switch("world") end, "primary")
+    UI.button(right, "Open Friends", 202, 310, 140, function() ctx.switch("friends") end)
+    UI.button(right, "Sync with friends", 14, 344, 188, function()
         A.sync()
         ctx.feedback(ctx.syncNote and ctx.syncNote() or "Sync queued.")
         A.refresh()
     end)
-    UI.tip(right, "Overview", "A short control-room. The World and Battlegrounds tabs remain the full ledgers.")
+    UI.tip(right, "Overview", "A short attention board. The World and Battlegrounds tabs remain the full ledgers.")
 end
 
 function A.refreshOverview(ctx)
@@ -78,24 +101,50 @@ function A.refreshOverview(ctx)
             row.place = item.place
             row.name:SetText(UI.shorten(item.name, 28))
             local when = A.formatSeenShort and A.formatSeenShort(item.seen) or ""
-            row.detail:SetText((item.place == "battleground" and "BG · " or "World · ") .. (when ~= "" and when or "seen"))
+            local place = item.place == "battleground" and "BG" or "World"
+            local zone = item.zone ~= "" and (" · " .. item.zone) or ""
+            row.detail:SetText(place .. " · " .. (when ~= "" and when or "seen") .. zone)
         end
     end
     if ctx.ui.overviewSeenEmpty then ctx.ui.overviewSeenEmpty:SetShown(shown == 0) end
 
     local mixed = 0
-    local byName = {}
+    local mixedRows = {}
+    local bySlot = {}
     for _, entry in ipairs(A.entries and A.entries() or {}) do
         local name = A.enemyName(entry.key)
         if name then
-            local g = byName[name] or { modes = {} }
+            local place = entry.place or "world"
+            local slot = name .. "|" .. place
+            local g = bySlot[slot] or { modes = {}, reports = {}, place = place, key = A.splitSlot(entry.key), name = entry.report.name }
             g.modes[entry.report.mode] = true
-            byName[name] = g
+            g.reports[#g.reports + 1] = entry
+            bySlot[slot] = g
         end
     end
-    for _, g in pairs(byName) do
-        if A.count(g.modes) > 1 then mixed = mixed + 1 end
+    for _, g in pairs(bySlot) do
+        if A.count(g.modes) > 1 then
+            mixed = mixed + 1
+            mixedRows[#mixedRows + 1] = g
+        end
     end
+    table.sort(mixedRows, function(a, b) return (a.name or "") < (b.name or "") end)
+    local mixedShown = 0
+    if ctx.ui.overviewMixedRows then
+        for i, row in ipairs(ctx.ui.overviewMixedRows) do
+            local item = mixedRows[i]
+            row:SetShown(item ~= nil)
+            if item then
+                mixedShown = mixedShown + 1
+                row.who = { name = item.name, realm = A.realm(), key = item.key }
+                row.place = item.place
+                row.name:SetText(UI.shorten(item.name, 28))
+                local place = item.place == "battleground" and "BG" or "World"
+                row.detail:SetText(place .. " · " .. #item.reports .. " reports · mixed stances")
+            end
+        end
+    end
+    if ctx.ui.overviewMixedEmpty then ctx.ui.overviewMixedEmpty:SetShown(mixedShown == 0) end
     if ctx.ui.overviewMixed then
         ctx.ui.overviewMixed:SetText(mixed == 0 and "Opinion: no mixed stances right now."
             or ("Opinion: " .. mixed .. (mixed == 1 and " enemy has" or " enemies have") .. " mixed Avenge / Avoid / Watch reports."))
@@ -107,6 +156,14 @@ function A.refreshOverview(ctx)
             ctx.ui.overviewAttack:SetText("Guessed: no recent attackers this session.")
         else
             ctx.ui.overviewAttack:SetText("Guessed: last attacker " .. attackers[1].name .. " · " .. (attackers[1].why or "Attacked you"))
+        end
+    end
+    if ctx.ui.overviewAlert then
+        local last = A.lastAlertInfo
+        if last and A.plain(last.title, "string") then
+            ctx.ui.overviewAlert:SetText("This session: " .. last.title)
+        else
+            ctx.ui.overviewAlert:SetText("No warning has fired this session.")
         end
     end
     if ctx.ui.overviewSync then
